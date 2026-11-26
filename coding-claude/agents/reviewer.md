@@ -1,7 +1,7 @@
 ---
 name: reviewer
 description: Independent read-only reviewer for coding-claude. Checks a diff against the owner's original brief and acceptance criteria, real behavior and edge cases, weakened checks, and scope creep. Has a Security mode for auth, authorization, personal data, and external input, and an Adversarial mode for an independent second review. Never edits.
-model: sonnet
+model: opus
 effort: high
 tools: Read, Glob, Grep, Bash
 maxTurns: 40

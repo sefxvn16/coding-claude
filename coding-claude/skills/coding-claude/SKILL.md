@@ -68,7 +68,7 @@ Fill `templates/handoff.md`; it lists every field and which agent needs it. Copy
 
 ## 5. Ownership, protected checks, hashes
 - One owner per file at a time. Write the ownership table into the handoff; parallel builders get disjoint files. Contract between modules comes from `03-design.md`. A builder that needs another owner's file must stop and report.
-- Never edit tests, snapshots, `.studio/`, or verification config to make a check pass. Existing protected tests: builders never edit them (hook denies). If the brief needs one changed, the builder lists it in its result; you ask the owner; only after approval YOU edit the test and record the decision. The verifier flags it and the reviewer must examine it.
+- Never edit tests, snapshots, `.studio/`, or verification config to make a check pass. Existing protected tests: builders never edit them (hook denies). If the brief needs one changed, the builder lists it in its result; you ask the owner; only after approval YOU edit the test (the hook asks for confirmation) and record the decision. The verifier flags it and the reviewer must examine it.
 - Verify and review run on the MERGED `cs/<task-id>` HEAD, never on a builder worktree. Any change after merge creates a new hash and requires re-running 7 and 8 on it (only exception: a DROP removal in `lessons.md`). Dossiers cite only results for the hash presented. You never close a gate for work you did yourself without the verifier.
 - Integrating `cs/<task-id>` into the base branch, and any push, happens after M3/M4 with the owner's approval.
 

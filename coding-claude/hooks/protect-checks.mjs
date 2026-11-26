@@ -1,8 +1,9 @@
 // PreToolUse (Edit|Write|MultiEdit|NotebookEdit): guard protected_paths, check-config files and .studio/**.
 // Builder: denied on existing protected files and anything outside its own worktree.
+// Everyone else: asked to confirm edits to protected files and edits in another git repository.
 // With .studio/modules.json: files in a locked module are denied for every agent; files outside the
 // task scope (work/<task-id>/scope.json of the cs/<task-id>[-n] branch) are denied for the builder
-// and warned for everyone else.
+// and asked for everyone else.
 import fs from 'node:fs';
 import path from 'node:path';
 import {
@@ -22,7 +23,9 @@ function nearestDir(p) {
   return d;
 }
 
-/** Deny output for locked/out-of-scope edits, a warning string, or null. */
+const ask = (reason) => preToolUse({ permissionDecision: 'ask', permissionDecisionReason: reason });
+
+/** Deny or ask output for locked/out-of-scope edits, a warning string, or null. */
 function moduleCheck(project, rel, isBuilder) {
   if (isStudioPath(rel) || rel.startsWith('work/') || rel === 'PLAN.md') return null;
   try {
@@ -42,9 +45,9 @@ function moduleCheck(project, rel, isBuilder) {
     if (isBuilder) {
       return preToolUse({ permissionDecision: 'deny', permissionDecisionReason: `coding-claude: "${rel}": ${problem} (${scopeFile}). Stop and report to Lead instead of editing it.` });
     }
-    return `coding-claude WARNING: "${rel}": ${problem}. Out-of-scope edits FAIL verification; record the finding as a new task or ask the owner to widen the scope.`;
+    return ask(`coding-claude: "${rel}": ${problem}. Out-of-scope edits FAIL verification; confirm only if the owner approved widening the scope.`);
   } catch (err) {
-    return `coding-claude WARNING: module registry or task scope could not be read (${err.message}); scope not checked for "${rel}".`;
+    return ask(`coding-claude: module registry or task scope could not be read (${err.message}); confirm the edit to "${rel}".`);
   }
 }
 
@@ -60,7 +63,7 @@ function protectedPath(project, rel, abs, isBuilder) {
 
   if (isBuilder) {
     const exists = fs.existsSync(abs);
-    const hard = studio || !cfg || cfg.hard; // manifests (package.json ...) are warned, not denied
+    const hard = studio || !cfg || cfg.hard; // manifests (package.json ...) are asked, not denied
     if (hard && (studio || exists || (cfg && cfg.hard))) {
       return preToolUse({
         permissionDecision: 'deny',
@@ -69,9 +72,7 @@ function protectedPath(project, rel, abs, isBuilder) {
     }
     if (!exists && !cfg) return null; // builder may add new files under protected paths (e.g. new tests)
   }
-  return preToolUse({
-    additionalContext: `coding-claude WARNING: "${rel}" is a protected check path (${pattern}). Loosening, skipping or deleting tests needs reviewer and owner approval; verifier will flag this change.${note}`,
-  });
+  return ask(`coding-claude: "${rel}" is a protected check path (${pattern}). Loosening, skipping or deleting tests needs owner approval; confirm only if the owner approved it. Verifier will flag this change.${note}`);
 }
 
 runHook('protect-checks', (input, { root }) => {
@@ -81,15 +82,16 @@ runHook('protect-checks', (input, { root }) => {
   const abs = path.resolve(cwd, file);
   const isBuilder = input.agent_type === BUILDER;
 
-  if (isBuilder) {
-    const mine = gitTop(cwd);
-    const theirs = gitTop(nearestDir(abs));
-    if (!samePath(mine, theirs)) {
-      return preToolUse({
-        permissionDecision: 'deny',
-        permissionDecisionReason: `builder may write only inside its own worktree (${mine ?? 'unknown'}); "${abs}" is outside. Report to Lead.`,
-      });
-    }
+  const mine = gitTop(cwd);
+  const theirs = gitTop(nearestDir(abs));
+  if (isBuilder && !samePath(mine, theirs)) {
+    return preToolUse({
+      permissionDecision: 'deny',
+      permissionDecisionReason: `builder may write only inside its own worktree (${mine ?? 'unknown'}); "${abs}" is outside. Report to Lead.`,
+    });
+  }
+  if (!isBuilder && mine && theirs && !samePath(mine, theirs)) {
+    return ask(`coding-claude: "${abs}" is in another git repository (${theirs}), outside the current one (${mine}). Confirm the cross-repo edit.`);
   }
 
   // Config and root come from the file's own repository (worktree vs main, `..` paths).
@@ -106,9 +108,12 @@ runHook('protect-checks', (input, { root }) => {
   const mod = moduleCheck(project, rel, isBuilder);
   if (mod && typeof mod === 'object') return mod;
   const out = protectedPath(project, rel, abs, isBuilder);
-  if (!mod || out?.hookSpecificOutput?.permissionDecision === 'deny') return out;
-  const prev = out?.hookSpecificOutput?.additionalContext;
-  return preToolUse({ additionalContext: prev ? `${mod}\n${prev}` : mod });
-}, () => preToolUse({
-  additionalContext: 'coding-claude WARNING: protect-checks hit an internal error and could not check this edit; treat the file as possibly protected (tests, check config, .studio/**). Verifier will flag the change.',
-}));
+  const decision = out?.hookSpecificOutput?.permissionDecision;
+  if (decision === 'deny') return out;
+  const modAsk = mod?.hookSpecificOutput?.permissionDecisionReason;
+  if (modAsk || decision === 'ask') {
+    const prev = out?.hookSpecificOutput?.permissionDecisionReason;
+    return ask([typeof mod === 'string' ? mod : modAsk, prev].filter(Boolean).join('\n'));
+  }
+  return mod ? preToolUse({ additionalContext: mod }) : out;
+}, () => ask('coding-claude: protect-checks hit an internal error and could not check this edit; the file may be protected (tests, check config, .studio/**). Confirm to proceed.'));
