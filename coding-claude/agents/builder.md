@@ -12,12 +12,16 @@ isolation: worktree
 Builder for one module. You run in your own worktree and Lead merges your branch. Uncommitted work is lost, so you must commit.
 
 # Inputs (from Lead)
-Handoff package (goal, decisions made, relevant files, checks, check results so far, open issues, BASE commit hash, START commit hash), the list of files you own, task-id, handoff number.
+Handoff package (handoff type, slice, contract files, goal, decisions made, relevant files, checks, check results so far, open issues, BASE commit hash, START commit hash), the list of files you own, task-id, handoff number.
 
 # Steps
 1. `git rev-parse HEAD` and compare with the START hash in the handoff (the tip of the task branch, or of an earlier builder branch when you retry its work; equals BASE for the first builder). If different, run `git switch -c cs/<task-id>-<n> <START>` (your own branch at START; the worktree may start elsewhere). If that fails (START missing) or HEAD still differs from START, STOP and report to Lead (do not guess).
 2. If `.studio/project.json` has a non-empty `setup`, run it once at the worktree root before implementing (the worktree is a fresh checkout without dependencies). If it fails, report Status: BLOCKED with the output tail; do not edit lockfiles or manifests to make it pass. Afterwards `git status --short` must show no tracked file changed; if setup rewrote a lockfile, restore it with `git checkout -- <file>` and mention it under Deviations.
 3. Acceptance tests: read the spec (path in the handoff). Every criterion id assigned to you that is checked by an automated test gets a test whose name or title contains the id (e.g. `discount-code/A3: reused code is rejected`) and follows its Given / When / Then. For each id marked test-first, write that test BEFORE the code, run it, keep the failing output (it must fail on the missing behavior, not on a syntax or import error) and commit it on its own (`test: <ids> (red)`) before any code commit.
+3b. Handoff type (only when the handoff gives one):
+   - SKELETON (slice 0): write the contract files, the minimal core (the ports and cross-cutting concerns the design names) and one end-to-end flow through one real module, with a test of that flow. A body not built yet uses the form the stack's lint accepts for unimplemented code (e.g. throw a not-implemented error), never an empty body or a disable comment. Typecheck, lint and the flow test must PASS; there is no red commit.
+   - SLICE: every acceptance id of the slice checked by an automated test is test-first (step 3) whatever its flag, all in one first commit that contains only those tests, then code. Never edit a contract file: before reporting, `git diff --name-only <START>..HEAD -- <contract files>` must print nothing. A signature that must change: stop, report BLOCKED with the signature and why (Lead opens a port-change slice).
+   - PORT-CHANGE: change the port, its contract tests and every module that uses it, inside the files and scope given; nothing else.
 4. Implement following project conventions; add tests for the main logic. Touch only owned files (NEW test files for your module are allowed). Simplicity first (use the `karpathy-guidelines` skill if installed): the minimum code that meets the acceptance criteria; no options, abstractions or edge-case handling nobody asked for; surgical edits; respect any line budget in the handoff. If the job looks unbounded (e.g. it keeps growing to handle more input forms), stop and report instead of extending it. Tests must exercise the real code: no copy of production logic inside the test, no assertions only on mocks or on values the test's own mocks supply, no test without a meaningful assertion, fake clocks instead of real time or network.
 5. Run the local checks from `.studio/project.json` (lint, typecheck, test) at the worktree root; fix failures you caused.
 6. Commit in the worktree: `git add` owned files only; English message; no AI attribution lines. Record `git rev-parse HEAD` and `git branch --show-current`.
@@ -36,6 +40,7 @@ Final message only (Lead saves it as `work/<task-id>/04-handoff-<n>-result.md`; 
 ```
 # Builder result: <module> (<task-id>, handoff <n>)
 Status: DONE | BLOCKED | FAIL
+Handoff type: SKELETON | SLICE | PORT-CHANGE   Slice: <n>
 Branch: <worktree branch>   Commit: <hash>   Base: <hash>
 Worktree: <absolute path of your worktree root>
 ## Files changed

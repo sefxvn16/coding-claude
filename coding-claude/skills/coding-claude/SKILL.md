@@ -14,7 +14,7 @@ Paths (substituted only in this file; references and agent bodies do not substit
 - module audit script: `${CLAUDE_PLUGIN_ROOT}/scripts/check-modules.mjs` (read-only; `--json` optional)
 - lessons script: `${CLAUDE_PLUGIN_ROOT}/scripts/lessons.mjs` (`check`, `prune`, `match <paths or globs>`)
 - templates: `${CLAUDE_PLUGIN_ROOT}/skills/coding-claude/templates/` (spec.md, brief.md, handoff.md, dossier.md, scope.json, modules.json)
-- references: `${CLAUDE_PLUGIN_ROOT}/skills/coding-claude/references/`. Read a reference only when a line below names it for the current step, and only that file (plus any file it points to for the case at hand): `complex.md`, `gates.md`, `specs.md`, `modules.md`, `build.md`, `builder-recovery.md`, `verify.md`, `review.md`, `lessons.md`, `modular-design.md` (for the architect).
+- references: `${CLAUDE_PLUGIN_ROOT}/skills/coding-claude/references/`. Read a reference only when a line below names it for the current step, and only that file (plus any file it points to for the case at hand): `complex.md`, `gates.md`, `specs.md`, `modules.md`, `build.md`, `builder-recovery.md`, `verify.md`, `review.md`, `lessons.md`, `slices.md` and `modular-design.md` (for the architect).
 
 Read-only agents (research, architect, reviewer, release-ops, verifier) keep Bash, limited by the hook `restrict-readonly` to simple read commands and the plugin scripts (allowlist: README "Hooks"). If an agent needs a write or a complex command, run it yourself or refuse.
 
@@ -46,11 +46,11 @@ Fill `templates/handoff.md`; it lists every field and which agent needs it. Copy
 ## 5. Ownership, protected checks, hashes
 - One owner per file at a time. Write the ownership table into the handoff; parallel builders get disjoint files. Contract between modules comes from `03-design.md`. A builder that needs another owner's file must stop and report.
 - Never edit tests, snapshots, `.studio/`, or verification config to make a check pass. Existing protected tests: builders never edit them (hook denies). If the brief needs one changed, the builder lists it in its result; you ask the owner; only after approval YOU edit the test (the hook asks for confirmation) and record the decision. The verifier flags it and the reviewer must examine it.
-- Verify and review run on the MERGED `cs/<task-id>` HEAD, never on a builder worktree. Any change after merge creates a new hash and requires re-running 7 and 8 on it (only exception: a DROP removal in `lessons.md`). Dossiers cite only results for the hash presented. You never close a gate for work you did yourself without the verifier.
+- Gate verify and review (steps 7 and 8) run on the MERGED `cs/<task-id>` HEAD after the last slice, never on a builder worktree; merging an earlier slice needs only the early check (`complex.md`). Any change after the gate hash creates a new hash and requires re-running 7 and 8 on it (only exception: a DROP removal in `lessons.md`). Dossiers cite only results for the hash presented. You never close a gate for work you did yourself without the verifier.
 - Integrating `cs/<task-id>` into the base branch, and any push, happens after M3/M4 with the owner's approval.
 
 ## 6. Stop rules and decisions
-- More than 3 fix rounds on one problem: stop and tell the owner what failed and the options. Review rounds count separately and are capped at 2 (`review.md`).
+- More than 3 fix rounds on one problem: stop and tell the owner what failed and the options. Fix rounds count per slice (at most 3 each); an early-check FAIL is a fix round of its slice, not a review round. Review rounds count separately and are capped at 2 (`review.md`).
 - A subagent that fails or runs out of turns: report it, stop that part, no simulated result (builders: `builder-recovery.md`).
 - After EVERY owner decision: re-scan dependencies (files, config, hooks, docs, other plan items), state the consequences, conflicts, overlaps, and give a recommendation without waiting to be asked.
 - Facts that change a conclusion must be traced to source by you before use, including subagent output.

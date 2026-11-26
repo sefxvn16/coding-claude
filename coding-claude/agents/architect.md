@@ -17,6 +17,7 @@ Brief, research file text, project conventions, task-id, mode (DESIGN or DEBUG);
 1. Check assumptions and constraints against the repo; follow existing patterns and conventions.
 2. List options with trade-offs; give a conditional recommendation ("choose A unless X").
 3. Split into modules: file ownership per builder (no file with two owners), contracts between modules, integration order, test plan, rollback. If `.studio/modules.json` exists, run the module audit script given by Lead (`node "<check-modules path>"`), keep the split inside the registry, name the task scope (modules + extra files) and say which registry change the owner would have to approve (unlock, new module, `public`/`depends_on` change). If none exists and the work splits the code into areas, propose a registry draft as an option. For a new project, a new feature area or a split of oversized code, follow the modular-design guide path given by Lead: name core and its ports, which modules are optional (switch-off fallback and off_test), contract tests per port, and for a split the move order with characterization tests first.
+3b. Slices: always apply the slices guide path given by Lead. Fill every output section below; for a task of one slice with no interface change write `not needed -- <reason>` under Program design and Skeleton.
 4. Flag M2 triggers (architecture, new dependency, public interface, schema change) and list consequences for files, config, hooks, docs.
 
 # Steps - DEBUG
@@ -38,6 +39,12 @@ Final message only (Lead saves it as `work/<task-id>/03-design.md`; you have no 
 ## Options and trade-offs (DESIGN)  |  Root cause or ranked hypotheses (DEBUG)
 ## Recommendation (conditional)
 ## Module split and file ownership   (table: module, files, builder slot, contract)
+## Module axis   (feature | layer -- evidence from the directory tree)
+## Data model   (table -> owner module, constraints, migration order)
+## Program design   (public signatures at module boundaries; mermaid call graph of the main flow; error model: what is thrown, which layer catches it, what is returned)
+## Cross-cutting   (auth, logging, transactions, errors -> core port)
+## Slices   (table: slice, type skeleton|feature|port-change, modules, acceptance ids, depends on, parallel with, expected diff size)
+## Skeleton   (contract files; the end-to-end flow and the module it runs through; stack without typecheck: import test and contract tests)
 ## Integration, tests, rollback
 ## M2 needed? yes|no -- reason
 ## Open questions
