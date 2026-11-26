@@ -45,7 +45,7 @@ Edits outside this scope or inside a locked module are denied (builder) and FAIL
 | <lint/typecheck/test/build/integration> | PASS / FAIL / not run | <hash> | <builder / verifier report path> |
 
 ## Verifier only
-Hash to verify: <hash>   run-verify: <absolute path>   Run: `--base <BASE> --out work/<task-id>/05-verify-<n>.json` (+ `--scope work/<task-id>/scope.json` when modules exist)
+Hash to verify: <hash>   run-verify: <absolute path>   Run: `--base <BASE> --out work/<task-id>/05-verify-<n>.json` (+ `--scope work/<task-id>/scope.json` when modules exist; + `--expect-red <commit>...`, one per test-first commit, see `verify.md`)
 
 ## Reviewer only
 Owner's ORIGINAL request (verbatim): <text>

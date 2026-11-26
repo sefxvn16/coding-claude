@@ -65,6 +65,7 @@ export function validateGateConfig(config) {
       if (typeof r.forbid !== 'string' || !r.forbid) throw new Error(`rule "${r.id}": "forbid" must be a regex string`);
       try { new RegExp(r.forbid); } catch (e) { throw new Error(`rule "${r.id}": invalid regex: ${e.message}`); }
       for (const k of ['comment', 'message']) if (k in r && typeof r[k] !== 'string') throw new Error(`rule "${r.id}": "${k}" must be a string`);
+      if ('added_only' in r && typeof r.added_only !== 'boolean') throw new Error(`rule "${r.id}": "added_only" must be a boolean`);
     }
   }
 }
@@ -78,14 +79,55 @@ function git(args, cwd, allowFail = false) {
   return r.stdout;
 }
 
+export function addedLines(root, base) {
+  const out = git(['-c', 'core.quotePath=false', 'diff', '--no-color', '--no-ext-diff', '--no-renames', '--no-prefix', '-U0', '--relative', `${base}...HEAD`, '--', '.'], root, true);
+  if (out === null) return null;
+  const added = new Map();
+  let lines = null;
+  let header = false;
+  let n = 0;
+  for (const l of out.split(/\r?\n/)) {
+    if (l.startsWith('diff --git ')) { header = true; lines = null; continue; }
+    if (header) {
+      if (l.startsWith('+++ ')) {
+        const rel = l.slice(4);
+        lines = rel === '/dev/null' ? null : (added.get(rel) ?? added.set(rel, []).get(rel));
+        continue;
+      }
+      if (!l.startsWith('@@')) continue;
+      header = false;
+    }
+    const hunk = /^@@ -\d+(?:,\d+)? \+(\d+)(?:,\d+)? @@/.exec(l);
+    if (hunk) { n = Number(hunk[1]); continue; }
+    if (!lines) continue;
+    if (l.startsWith('+')) lines.push({ line: n++, text: l.slice(1) });
+    else if (l.startsWith(' ')) n++;
+  }
+  return added;
+}
+
 /** Violations of config.rules in the tracked files (working-tree content). */
-export function checkRules(root, config) {
+export function checkRules(root, config, base = null) {
   const rules = config.rules || [];
-  if (!rules.length) return [];
+  const result = { violations: [], skipped: [] };
+  if (!rules.length) return result;
   const files = git(['ls-files', '-z', '--cached', '--', '.'], root).split('\0').filter(Boolean);
-  const found = [];
+  const found = result.violations;
+  let added;
   for (const rule of rules) {
     const re = new RegExp(rule.forbid);
+    if (rule.added_only) {
+      if (added === undefined) added = base ? addedLines(root, base) : null;
+      if (!added) { result.skipped.push(rule.id); continue; }
+      for (const [rel, lines] of added) {
+        if (!matches(rel, rule.paths) || matches(rel, rule.exclude)) continue;
+        for (const { line, text } of lines) {
+          if (rule.comment && text.trimStart().startsWith(rule.comment)) continue;
+          if (re.test(text)) found.push({ rule: rule.id, file: rel, line, text: text.trim().slice(0, 160), message: rule.message || '' });
+        }
+      }
+      continue;
+    }
     for (const rel of files) {
       if (!matches(rel, rule.paths) || matches(rel, rule.exclude)) continue;
       let text;
@@ -98,7 +140,7 @@ export function checkRules(root, config) {
       }
     }
   }
-  return found;
+  return result;
 }
 
 /** Texts from fail_output[name] found in a command's output. */
@@ -159,11 +201,16 @@ async function main() {
   let failed = false;
   const say = (s) => process.stdout.write(s + '\n');
 
-  const violations = checkRules(root, config);
+  const { violations, skipped } = checkRules(root, config, args.base);
   say(`# Gate\n\n## Rules: ${(config.rules || []).length} rule(s), ${violations.length} violation(s)`);
   for (const v of violations) {
     say(`- FAIL [${v.rule}] ${v.file}:${v.line}: ${v.text}${v.message ? `  -> ${v.message}` : ''}`);
     if (ci) say(`::error file=${v.file},line=${v.line}::[${v.rule}] ${v.message || v.text}`);
+  }
+  const why = args.base ? `could not diff ${args.base.slice(0, 12)}...HEAD` : 'no --base given';
+  for (const id of skipped) {
+    say(`- WARN [${id}] added_only rule not checked: ${why}`);
+    if (ci) say(`::warning::[${id}] added_only rule not checked: ${why}`);
   }
   if (violations.length) failed = true;
 

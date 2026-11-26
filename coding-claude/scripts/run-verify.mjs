@@ -6,6 +6,7 @@
 // imports that break the registry are flagged (dependency_check warn) or FAIL (block).
 // Exit 0 PASS / PASS-FLAGGED, 1 FAIL / INVALID, 2 CONFIG-ERROR.
 import fs from 'node:fs';
+import os from 'node:os';
 import path from 'node:path';
 import crypto from 'node:crypto';
 import { execFileSync, spawn, spawnSync } from 'node:child_process';
@@ -15,7 +16,7 @@ import { checkRules, outputFailures } from '../skills/coding-claude/templates/ga
 
 const ORDER = ['lint', 'typecheck', 'test', 'build', 'integration'];
 const DEFAULT_TIMEOUT_S = 900;
-const GUARDED_KEYS = ['commands', 'protected_paths', 'gated_commands', 'rules', 'fail_output'];
+const GUARDED_KEYS = ['commands', 'protected_paths', 'gated_commands', 'rules', 'fail_output', 'setup'];
 const PACKAGE_KEYS = ['scripts', 'jest', 'vitest', 'mocha', 'ava', 'c8', 'nyc'];
 const SKIP_RE = /\.skip\(|\.only\(|\bxit\(|\bxdescribe\(|\bxtest\(|@pytest\.mark\.skip|\bpytest\.skip\(|@unittest\.skip|\bt\.Skip\(|@Disabled|\bit\.todo|\{\s*skip:\s*true\s*\}/g;
 const ASSERT_RE = /\bassert|\bexpect\(/g;
@@ -87,9 +88,10 @@ function git(args, cwd, allowFail = false) {
 }
 
 function parseArgs(argv) {
-  const a = {};
+  const a = { expectRed: [] };
   for (let i = 0; i < argv.length; i++) {
     if (argv[i] === '--base') a.base = argv[++i];
+    else if (argv[i] === '--expect-red') a.expectRed.push(argv[++i]);
     else if (argv[i] === '--out') a.out = argv[++i];
     else if (argv[i] === '--cwd') a.cwd = argv[++i];
     else if (argv[i] === '--scope') a.scope = argv[++i];
@@ -152,6 +154,48 @@ async function runCommands(root, config) {
     });
   }
   return results;
+}
+
+function resolveRedCommits(root, refs, config) {
+  if (!refs.length) return [];
+  const testCmd = config.commands?.test;
+  if (typeof testCmd !== 'string' || !testCmd.trim()) throw new ConfigError('--expect-red needs commands.test in .studio/project.json');
+  return refs.map((ref) => {
+    if (!ref) throw new ConfigError('--expect-red needs a commit');
+    const sha = git(['rev-parse', '--verify', '--quiet', `${ref}^{commit}`], root, true)?.trim();
+    if (!sha) throw new ConfigError(`--expect-red commit not found: ${ref}`);
+    if (git(['merge-base', '--is-ancestor', sha, 'HEAD'], root, true) === null) throw new ConfigError(`--expect-red commit ${sha.slice(0, 12)} is not an ancestor of HEAD`);
+    return sha;
+  });
+}
+
+async function redCheck(root, config, sha) {
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'cc-red-'));
+  const check = { commit: sha, ok: false, reason: '', exitCode: null, failOutput: [], seconds: 0, outputTail: '' };
+  try {
+    git(['worktree', 'add', '--detach', dir, sha], root);
+    const setup = typeof config.setup === 'string' ? config.setup.trim() : '';
+    if (setup) {
+      const s = await runCommand(dir, setup, timeoutFor(config, 'setup'));
+      if (s.exitCode !== 0) {
+        check.reason = `setup failed (exit ${s.exitCode}): red state could not be checked`;
+        check.outputTail = tail(s.out);
+        return check;
+      }
+    }
+    const r = await runCommand(dir, config.commands.test, timeoutFor(config, 'test'));
+    check.exitCode = r.exitCode;
+    check.failOutput = outputFailures(config, 'test', r.out);
+    check.seconds = r.seconds;
+    check.outputTail = tail(r.out + (r.timedOut ? '\n[killed after timeout]' : ''));
+    check.ok = r.exitCode !== 0 || check.failOutput.length > 0;
+    check.reason = check.ok ? 'tests fail as expected' : 'tests pass before the code that should make them pass';
+    return check;
+  } finally {
+    git(['worktree', 'remove', '--force', dir], root, true);
+    fs.rmSync(dir, { recursive: true, force: true });
+    git(['worktree', 'prune'], root, true);
+  }
 }
 
 /** HEAD + hash of tracked changes, ignoring work/ and root PLAN.md. */
@@ -253,8 +297,16 @@ function toMarkdown(r) {
   if (!r.commands.length) L.push('- (none configured)');
   for (const c of r.commands) L.push(`- ${c.ok ? 'PASS' : 'FAIL'} ${c.name}: \`${c.command}\` (exit ${c.exitCode}${c.timedOut ? ', TIMED OUT' : ''}${c.failOutput?.length ? `, output contains: ${c.failOutput.join(', ')}` : ''}, ${c.seconds}s)`);
   for (const c of r.commands.filter((x) => !x.ok)) L.push('', `### ${c.name} output (tail)`, '```', c.outputTail, '```');
+  if (r.redChecks.length) {
+    L.push('', `## Red check: ${r.redChecks.length} test commit(s), ${r.redChecks.filter((c) => !c.ok).length} failed`);
+    for (const c of r.redChecks) {
+      L.push(`- ${c.ok ? 'PASS' : 'FAIL'} ${c.commit.slice(0, 12)}: ${c.reason}${c.exitCode === null ? '' : ` (exit ${c.exitCode}${c.failOutput.length ? `, output contains: ${c.failOutput.join(', ')}` : ''}, ${c.seconds}s)`}`);
+      L.push('', `### ${c.commit.slice(0, 12)} output (tail)`, '```', c.outputTail, '```');
+    }
+  }
   L.push('', `## Rules (.studio/project.json "rules"): ${r.ruleViolations.length} violation(s)`);
   for (const v of r.ruleViolations) L.push(`- FAIL [${v.rule}] ${v.file}:${v.line}: ${v.text}${v.message ? ` (${v.message})` : ''}`);
+  for (const id of r.rulesSkipped) L.push(`- FLAGGED [${id}] added_only rule not checked: could not diff ${r.base.slice(0, 12)}...HEAD`);
   L.push('', `## Changes: ${r.changedFiles.length} file(s), ${r.flagged.length} flagged`);
   for (const f of r.flagged) L.push(`- FLAGGED ${f.status} ${f.path} [${f.source}] (${f.scope}): ${f.reasons.join('; ')}`);
   if (r.modules) {
@@ -317,6 +369,9 @@ async function main() {
   const reg = loadModules(root);
   if (args.scope && !reg) throw new ConfigError(`--scope given but ${MODULES_REL} does not exist`);
   const scope = args.scope ? loadScope(path.resolve(root, args.scope), reg) : null;
+  const redCommits = resolveRedCommits(root, args.expectRed, config);
+  const redChecks = [];
+  for (const sha of redCommits) redChecks.push(await redCheck(root, config, sha));
   const untrackedBefore = new Set(git(['ls-files', '--others', '--exclude-standard', '--', '.', ...IGNORED_PATHS], root).split('\n').filter(Boolean));
 
   const before = snapshot(root);
@@ -377,15 +432,16 @@ async function main() {
   const moduleFail = !!modules && (modules.scopeViolations.length > 0 || (modules.dependencyCheck === 'block' && modules.dependencyViolations.length > 0));
   const moduleFlag = !!modules && ((modules.dependencyCheck === 'warn' && modules.dependencyViolations.length > 0) || !!modules.missingScope);
 
-  const ruleViolations = checkRules(root, config);
+  const { violations: ruleViolations, skipped: rulesSkipped } = checkRules(root, config, base);
   const allOk = commands.every((c) => c.ok);
-  const result = invalidReason ? 'INVALID' : !allOk || moduleFail || ruleViolations.length ? 'FAIL' : flagged.length || moduleFlag ? 'PASS-FLAGGED' : 'PASS';
+  const redFail = redChecks.some((c) => !c.ok);
+  const result = invalidReason ? 'INVALID' : !allOk || moduleFail || ruleViolations.length || redFail ? 'FAIL' : flagged.length || moduleFlag || rulesSkipped.length ? 'PASS-FLAGGED' : 'PASS';
   const report = {
     result, invalidReason, head: after.head,
     dirty: git(['status', '--porcelain', '--', '.', ...IGNORED_PATHS], root).trim().length > 0,
     base, mergeBase, commands,
     changedFiles: [...changes].map(([p, c]) => ({ path: p, ...c })),
-    flagged, modules, ruleViolations, generatedAt: new Date().toISOString(),
+    flagged, modules, ruleViolations, rulesSkipped, redChecks, generatedAt: new Date().toISOString(),
   };
   const md = toMarkdown(report);
   if (reportOut) writeReport(reportOut, report, md);
