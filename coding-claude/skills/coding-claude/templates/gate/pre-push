@@ -1,5 +1,5 @@
 #!/bin/sh
-# coding-claude gate v0.4.0: run the project quality gate before every push.
+# coding-claude gate v0.7.0: run the project quality gate before every push.
 # Installed by /coding-claude:init as .githooks/pre-push and enabled with: git config core.hooksPath .githooks
 # Emergency bypass (owner only): git push --no-verify
 base=""

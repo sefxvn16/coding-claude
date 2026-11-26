@@ -16,17 +16,17 @@ Read when intake step 4 classifies the task as complex.
 | 5 Build slice | `coding-claude:builder`, one per slice; which slices run in parallel: `build.md` | commits on the builder branch: the slice's acceptance tests first (red), then code | `build.md`; not DONE: `builder-recovery.md` | builder's local checks pass |
 | 6 Merge slice | you | merged `cs/<task-id>`, slice row updated in `PLAN.md` | `build.md` | merged and cleaned; early check run; next slice from step 5 until the last slice is merged |
 | 7 Verify (gate) | `coding-claude:verifier` on the gate hash (merged `cs/<task-id>` after the last slice, or after a fix) | `05-verify-<n>.md` | `verify.md` | PASS (or PASS-FLAGGED with flags judged); FAIL goes back to build (fix rounds: SKILL.md section 6) |
-| 8 Review (gate) | `coding-claude:reviewer` (+ADVERSARIAL second review when important) | `06-review-<round>.md` | `review.md` | no HIGH findings; after any fix re-run 7 and 8 |
+| 8 Review (gate) | `coding-claude:reviewer` (+ADVERSARIAL second review when important) | `06-review-<round>.md` | `review.md` | no HIGH findings; after a fix: SKILL.md section 5 |
 | 9 Release prep | `coding-claude:release-ops` | `07-release.md` | | package matches the accepted hash |
 | **M3** | owner | `dossier-M3.md` | | accept this exact hash |
 | **M4** | owner | exact commands | | approve each command separately (hook `gate-commands` asks for gated ones; it is a safety net, not a guarantee) |
 | 10 Execute, close | you + release-ops (CONFIRM) | closing report | | smoke test PASS |
 
-Early check (steps 4b and 6): run the verify script yourself (path: SKILL.md Paths), `node "<verify script>" --base <BASE> --out work/<task-id>/check-<slice>.json` (+ `--scope` when the project has `.studio/modules.json`). It is not a gate and needs no review: a FAIL goes back to that slice's builder (fix rounds: SKILL.md section 6).
+Early check (steps 4b and 6): run the verify script yourself (path: SKILL.md Paths), `node "<verify script>" --base <BASE> --out work/<task-id>/check-<slice>.json` (+ `--scope work/<task-id>/scope.json` when the project has `.studio/modules.json`). It is not a gate and needs no review: a FAIL goes back to that slice's builder (fix rounds: SKILL.md section 6).
 
-A gate verify FAIL that needed 2 or more fix rounds, or a fixed reviewer HIGH finding: read `lessons.md` and add a lesson in the fix commit.
+After a gate verify FAIL or a reviewer HIGH finding: read `lessons.md` ("When to write") before the fix commit.
 
-Outside the four milestones, interrupt the owner only for: more than 3 fix rounds, a needed change of scope or criteria, a data or security risk.
+Outside the four milestones, interrupt the owner only for: the fix-round limit (SKILL.md section 6), a needed change of scope or criteria, a data or security risk.
 
 ## 7. Dossier at milestones
 One page from `templates/dossier.md`: work done, evidence run (for the hash), remaining risks, decision needed, three options (approve / amend / stop). M3 and M4 state the commit hash.

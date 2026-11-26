@@ -38,7 +38,7 @@ Lasting feature specs live in `specs/<feature>.md` at the project root and are c
 - Committing, clarifications, criterion ids, linking to `design/features.json`: `specs.md`.
 
 ## 2. Small-task shortcut
-Skip research/spec/design and M1/M2. Do it yourself (or one `coding-claude:builder`: `build.md`), commit on `cs/<task-id>`, then still run steps 7 (verifier) and 8 (reviewer, set up per `review.md`) on the resulting commit. The owner only meets M4 if something outward-facing is involved. If scope grows mid-task, reclassify as complex. A small change to behavior a spec describes still follows section 1 and `specs.md`: show the owner the spec change in one line and get their OK (no full M1), commit it first, then the code; without the OK, or with any ambiguity, reclassify as complex.
+Skip research/spec/design and M1/M2. Do it yourself (or one `coding-claude:builder`: `build.md`), commit on `cs/<task-id>` (a test-first commit takes the subject `test: <ids> (red)` as in builder step 3, so verify finds it), then still run steps 7 (verifier, per `verify.md`) and 8 (reviewer, set up per `review.md`) on the resulting commit. The owner only meets M4 if something outward-facing is involved. If scope grows mid-task, reclassify as complex. A small change to behavior a spec describes still follows section 1 and `specs.md`: show the owner the spec change in one line and get their OK (no full M1), commit it first, then the code; without the OK, or with any ambiguity, reclassify as complex.
 
 ## 4. Handoff package (every delegation)
 Fill `templates/handoff.md`; it lists every field and which agent needs it. Copy the absolute paths from Paths above. Lessons: run the lessons script with `match <the files the agent owns or reads, as relative paths; concrete paths for new files>` and paste only its standard output into the handoff. Save builder handoffs as `04-handoff-<n>.md`. Research: for many sources or very long documents, split the questions across several research agents launched in one message, then merge and cross-check the decisive facts yourself.
@@ -50,7 +50,7 @@ Fill `templates/handoff.md`; it lists every field and which agent needs it. Copy
 - Integrating `cs/<task-id>` into the base branch, and any push, happens after M3/M4 with the owner's approval.
 
 ## 6. Stop rules and decisions
-- More than 3 fix rounds on one problem: stop and tell the owner what failed and the options. Fix rounds count per slice (at most 3 each); an early-check FAIL is a fix round of its slice, not a review round. Review rounds count separately and are capped at 2 (`review.md`).
+- More than 3 fix rounds on one problem: stop and tell the owner what failed and the options. Fix rounds count per slice (at most 3 each); an early-check FAIL is a fix round of its slice, not a review round; a gate-verify FAIL counts for every slice whose files the fix changes. Review rounds count separately and are capped at 2 (`review.md`).
 - A subagent that fails or runs out of turns: report it, stop that part, no simulated result (builders: `builder-recovery.md`).
 - After EVERY owner decision: re-scan dependencies (files, config, hooks, docs, other plan items), state the consequences, conflicts, overlaps, and give a recommendation without waiting to be asked.
 - Facts that change a conclusion must be traced to source by you before use, including subagent output.

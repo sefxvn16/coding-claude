@@ -35,6 +35,8 @@ Commit: <hash>   Base: <ref>
 ## Commands
 - <name>: PASS|FAIL (exit, seconds)
 ## Failures (output tails)
+## Modules (when --scope was given)
+## Red check (when --expect-red was given)
 ## Flagged changes (reviewer must examine; owner approval if loosening or deleting)
 ## Notes
 ```

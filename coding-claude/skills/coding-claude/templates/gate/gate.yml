@@ -1,4 +1,4 @@
-# coding-claude gate v0.4.0: runs .studio/gate.mjs on every push and pull request, whichever AI or person pushed.
+# coding-claude gate v0.7.0: runs .studio/gate.mjs on every push and pull request, whichever AI or person pushed.
 # Installed by /coding-claude:init as .github/workflows/gate.yml. Add the project's toolchain in the marked step.
 name: gate
 on:

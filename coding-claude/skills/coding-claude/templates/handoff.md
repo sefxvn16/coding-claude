@@ -1,4 +1,4 @@
-# Handoff <n>: <module> (<task-id>)
+# Handoff <n>: <module(s)> (<task-id>)
 
 To: coding-claude:<agent>
 Handoff type (builder only; from the design's Slices table): SKELETON | SLICE | PORT-CHANGE

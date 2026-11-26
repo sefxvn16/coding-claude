@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-// coding-claude gate v0.4.0 - quality gate for any AI or person working in this repo.
+// coding-claude gate v0.7.0 - quality gate for any AI or person working in this repo.
 // Standalone: needs only Node 18+ and git. Copied into a project as .studio/gate.mjs by /coding-claude:init;
 // the master copy lives in the coding-claude plugin (skills/coding-claude/templates/gate/gate.mjs).
 //
