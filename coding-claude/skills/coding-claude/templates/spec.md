@@ -17,6 +17,13 @@ When <one action>
 Then <observable result with concrete values>
 Check: <test name containing the id | command | manual step>   Test-first: yes | no
 
+## Interactions
+- <other feature>: <how this feature affects it or depends on it> -- criteria: <feature>/A<n>
+<or: none -- <reason>>
+
+## Wireframe (UI only)
+<one ASCII or mermaid frame per state: normal, empty, error, loading; layout, labels and actions only>
+
 ## Decisions
 - <YYYY-MM-DD>: <question> -> <owner's answer>
 

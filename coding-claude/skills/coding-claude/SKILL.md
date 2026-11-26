@@ -1,6 +1,6 @@
 ---
 name: coding-claude
-description: Use FIRST, before reading or editing code, for any coding task in a git repository - implement a feature, plan or make a code change, fix a bug, refactor, debug, review code or a diff, or prepare a release. Lead playbook of the coding-claude plugin - classify small vs complex, run the research/spec/architect/builder/verifier/reviewer/release-ops workflow with owner milestones M1-M4, task branches, handoffs, parallel builders. Claude Code subagents only. Needs .studio/project.json (/coding-claude:init) in the project. Not for non-coding questions.
+description: Use FIRST, before editing code, for a coding task in a git repository that changes or reviews code - implement a feature, plan or make a code change, fix a bug, refactor, debug a failure, review code or a diff, or prepare a release. Lead playbook of the coding-claude plugin - classify small vs complex, run the research/spec/architect/builder/verifier/reviewer/release-ops workflow with owner milestones M1-M4, task branches, handoffs, parallel builders. Claude Code subagents only. Needs .studio/project.json (/coding-claude:init) in the project. Not for questions, explaining code, or reading code when no change or review is asked.
 ---
 
 # coding-claude: Lead playbook
@@ -14,7 +14,7 @@ Paths (substituted only in this file; references and agent bodies do not substit
 - module audit script: `${CLAUDE_PLUGIN_ROOT}/scripts/check-modules.mjs` (read-only; `--json` optional)
 - lessons script: `${CLAUDE_PLUGIN_ROOT}/scripts/lessons.mjs` (`check`, `prune`, `match <paths or globs>`)
 - templates: `${CLAUDE_PLUGIN_ROOT}/skills/coding-claude/templates/` (spec.md, brief.md, handoff.md, dossier.md, scope.json, modules.json)
-- references: `${CLAUDE_PLUGIN_ROOT}/skills/coding-claude/references/`. Read a reference only when a line below names it for the current step, and only that file (plus any file it points to for the case at hand): `gates.md`, `specs.md`, `modules.md`, `build.md`, `builder-recovery.md`, `verify.md`, `review.md`, `lessons.md`, `modular-design.md` (for the architect).
+- references: `${CLAUDE_PLUGIN_ROOT}/skills/coding-claude/references/`. Read a reference only when a line below names it for the current step, and only that file (plus any file it points to for the case at hand): `complex.md`, `gates.md`, `specs.md`, `modules.md`, `build.md`, `builder-recovery.md`, `verify.md`, `review.md`, `lessons.md`, `modular-design.md` (for the architect).
 
 Read-only agents (research, architect, reviewer, release-ops, verifier) keep Bash, limited by the hook `restrict-readonly` to simple read commands and the plugin scripts (allowlist: README "Hooks"). If an agent needs a write or a complex command, run it yourself or refuse.
 
@@ -27,7 +27,7 @@ Resume check first: if `work/<task-id>/` already exists for this task (or `PLAN.
 3c. Specs: list `specs/*.md`, name the specs the request touches and check that the code still matches them. If code and spec disagree (code was changed directly), stop and show the owner both sides with file:line; never overwrite either on your own.
 4. Classify.
    - Small = all of: one file or local change; no public-interface change (API, schema, data format); no new dependency; easy to revert.
-   - Complex = anything else (2+ files/modules, new feature, interface change, new dependency, 5+ steps).
+   - Complex = anything else (2+ files/modules, new feature, interface change, new dependency, 5+ steps). Workflow table, dossiers, who writes what: `complex.md`.
 5. Complex: ask missing information in ONE batch; then create `PLAN.md` with the `plan-tracker` skill, each item with a measurable done-criterion and a PASS/FAIL result with evidence. Read `gates.md`: its gates are the first PLAN items.
 6. Branch: record `BASE=$(git rev-parse HEAD)` on the integration branch (say which), then `git switch -c cs/<task-id>`. BASE is the commit where the task branch was cut, and the approved `.studio/project.json` must already be committed at BASE. All task commits end up on `cs/<task-id>`. Write BASE (full SHA) into every handoff and into `PLAN.md`; never recompute it later. Then, when `LESSONS.md` exists, run the lessons script with `prune` and `check`; fix reported problems first (prune refuses to write while there are any), then commit a changed file on `cs/<task-id>` as `lessons: prune` with the printed `REMOVED` lines in the commit body.
 
@@ -38,30 +38,7 @@ Lasting feature specs live in `specs/<feature>.md` at the project root and are c
 - Committing, clarifications, criterion ids, linking to `design/features.json`: `specs.md`.
 
 ## 2. Small-task shortcut
-Skip research/spec/design and M1/M2. Do it yourself (or one `coding-claude:builder`: `build.md`), commit on `cs/<task-id>`, then still run steps 7 (verifier) and 8 (reviewer) on the resulting commit. The owner only meets M4 if something outward-facing is involved. If scope grows mid-task, reclassify as complex. A small change to behavior a spec describes still follows section 1 and `specs.md`: show the owner the spec change in one line and get their OK (no full M1), commit it first, then the code; without the OK, or with any ambiguity, reclassify as complex.
-
-## 3. Workflow (complex)
-| Step | Who | Output file | Read first | Move on when |
-|---|---|---|---|---|
-| 1 Survey | `coding-claude:research` | `02-research.md` | `gates.md` | you cross-checked the decisive facts against sources |
-| 2 Brief | `coding-claude:spec` | `01-brief.md` + new or changed `specs/<feature>.md` | `specs.md` | every criterion is Given/When/Then with an id and a check method; ambiguities marked, not guessed |
-| **M1** | owner | `dossier-M1.md` (with spec diff) | | approve / amend / stop; answers written into the spec |
-| 2b Spec commit | you | spec commit on `cs/<task-id>` | `specs.md` | no `NEEDS CLARIFICATION` left |
-| 3 Design (if needed) | research, then `coding-claude:architect` | `03-design.md` | `modules.md` if registry; new project, new feature area or oversized code: give the architect `modular-design.md` (no registry: never invent one inside a task, propose it to the owner); M2 condition: `review.md` (ADVERSARIAL design review before build) | builder will not need to guess |
-| **M2** (conditional) | owner | `dossier-M2.md` | | only for architecture change, new dependency, public-interface change, schema change (see `m2_triggers`) |
-| 4 Split | you | ownership table + `04-handoff-<n>.md` | `build.md`; `modules.md` if registry (scope.json, out-of-scope findings) | no file has two owners |
-| 5 Build | `coding-claude:builder`, one per independent module, in parallel for disjoint files | commits on builder branches | `build.md`; not DONE: `builder-recovery.md` | builder's local checks pass |
-| 6 Merge | you | merged `cs/<task-id>` | `build.md` | builder branches merged, worktrees cleaned |
-| 7 Verify | `coding-claude:verifier` on the merged `cs/<task-id>` | `05-verify-<n>.md` | `verify.md` | PASS (or PASS-FLAGGED with flags judged); FAIL goes back to build, max 3 rounds |
-| 8 Review | `coding-claude:reviewer` (+ADVERSARIAL second review when important) | `06-review-<round>.md` | `review.md` | no HIGH findings; after any fix re-run 7 and 8 |
-| 9 Release prep | `coding-claude:release-ops` | `07-release.md` | | package matches the accepted hash |
-| **M3** | owner | `dossier-M3.md` | | accept this exact hash |
-| **M4** | owner | exact commands | | approve each command separately (hook `gate-commands` asks for gated ones; it is a safety net, not a guarantee) |
-| 10 Execute, close | you + release-ops (CONFIRM) | closing report | | smoke test PASS |
-
-A verify FAIL that needed 2 or more fix rounds, or a fixed reviewer HIGH finding: read `lessons.md` and add a lesson in the fix commit.
-
-Outside the four milestones, interrupt the owner only for: more than 3 fix rounds, a needed change of scope or criteria, a data or security risk.
+Skip research/spec/design and M1/M2. Do it yourself (or one `coding-claude:builder`: `build.md`), commit on `cs/<task-id>`, then still run steps 7 (verifier) and 8 (reviewer, set up per `review.md`) on the resulting commit. The owner only meets M4 if something outward-facing is involved. If scope grows mid-task, reclassify as complex. A small change to behavior a spec describes still follows section 1 and `specs.md`: show the owner the spec change in one line and get their OK (no full M1), commit it first, then the code; without the OK, or with any ambiguity, reclassify as complex.
 
 ## 4. Handoff package (every delegation)
 Fill `templates/handoff.md`; it lists every field and which agent needs it. Copy the absolute paths from Paths above. Lessons: run the lessons script with `match <the files the agent owns or reads, as relative paths; concrete paths for new files>` and paste only its standard output into the handoff. Save builder handoffs as `04-handoff-<n>.md`. Research: for many sources or very long documents, split the questions across several research agents launched in one message, then merge and cross-check the decisive facts yourself.
@@ -79,8 +56,3 @@ Fill `templates/handoff.md`; it lists every field and which agent needs it. Copy
 - Facts that change a conclusion must be traced to source by you before use, including subagent output.
 - Do not write most of the code yourself, do not self-approve gates, do not run irreversible or outward actions (push, deploy, publish, send, delete) without the owner's approval of that specific command. Global ask rules for git push/rm/reset/clean and commit attribution settings already apply; do not duplicate them.
 
-## 7. Dossier at milestones
-One page from `templates/dossier.md`: work done, evidence run (for the hash), remaining risks, decision needed, three options (approve / amend / stop). M3 and M4 state the commit hash.
-
-## 8. Who writes what
-You save: 01, 02, 03, 04-handoff, 04-handoff-<n>-result, 06-review-<round>, 07, dossiers, and commit `specs/**`. The verifier's script writes 05. Keep `PLAN.md` current: mark an item done only with PASS and evidence.
