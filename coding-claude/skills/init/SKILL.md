@@ -1,6 +1,6 @@
 ---
 name: init
-description: Set up coding-claude in the current git project (/coding-claude:init). Creates .studio/project.json from detected project commands, appends a marked coding-claude block to the project CLAUDE.md, adds work/ and .claude/worktrees/ to .gitignore, and installs the quality gate every AI must pass (.studio/gate.mjs, .githooks/pre-push, AGENTS.md block, optional GitHub Actions workflow). Safe to rerun; never overwrites owner edits.
+description: Set up coding-claude in the current git project (/coding-claude:init). Creates .studio/project.json from detected project commands, appends a marked coding-claude block to the project CLAUDE.md (or to AGENTS.md when the project has no CLAUDE.md), adds work/ and .claude/worktrees/ to .gitignore, and installs the quality gate every AI must pass (.studio/gate.mjs, .githooks/pre-push, AGENTS.md block, optional GitHub Actions workflow). Safe to rerun; never overwrites owner edits.
 disable-model-invocation: true
 ---
 
@@ -51,8 +51,8 @@ The plugin's checks run only when Claude leads; other AIs (Codex, Gemini, Muse, 
 5. `.github/workflows/gate.yml`: only when `origin` is on GitHub and the owner says yes (it uses Actions minutes on private repos). Copy `gate.yml`, then fill the PROJECT TOOLCHAIN step with what `commands` needs on Linux (e.g. download the engine, `GATE_CMD_*` for Windows-only paths). Do not push; a workflow only proves itself after the owner pushes.
 6. Run `node .studio/gate.mjs` once and include the result in the report (an existing FAIL is a fact to report, not to fix here).
 
-## 3. Project `CLAUDE.md` block
-Create `CLAUDE.md` if absent. If it already contains `<!-- coding-claude:begin -->`, skip (the owner may have edited it). If it contains the old `<!-- coding-studio:begin -->` block, do not append; tell the owner to replace that block with the one below. Otherwise append at the end:
+## 3. Project instruction block
+Target file: `CLAUDE.md` when the project has one (root or `.claude/CLAUDE.md`); otherwise `AGENTS.md` when it exists; create `CLAUDE.md` only when the project has neither. Never create `CLAUDE.md` in a project that has only `AGENTS.md`: Claude Code reads `AGENTS.md` only while no `CLAUDE.md` exists, so a new `CLAUDE.md` would hide the whole `AGENTS.md`. If `CLAUDE.md` or `AGENTS.md` already contains `<!-- coding-claude:begin -->`, skip (the owner may have edited it). If one contains the old `<!-- coding-studio:begin -->` block, do not append; tell the owner to replace that block with the one below. Otherwise append at the end of the target file:
 
 ```
 <!-- coding-claude:begin -->
