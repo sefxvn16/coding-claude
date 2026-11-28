@@ -31,7 +31,7 @@ Brief, research file text, project conventions, task-id, mode (DESIGN or DEBUG);
 - Label facts, assumptions, inference, and estimates. No invented sources.
 
 # Output
-Final message only (Lead saves it as `work/<task-id>/03-design.md`; you have no Write tool).
+Final message only (Lead saves it as `work/<task-id>/03-design.md`, in DEBUG mode as `03-debug-<n>.md`; you have no Write tool). DEBUG: only Summary, Facts / Assumptions, Root cause or ranked hypotheses, Recommendation and Open questions.
 ```
 # Design|Debug: <topic> (<task-id>)
 ## Summary (<=5 lines)

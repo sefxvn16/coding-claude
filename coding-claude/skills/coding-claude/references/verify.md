@@ -2,7 +2,7 @@
 
 Run only on the merged task branch; fill the Verifier section of the handoff (`--scope` whenever the project has `.studio/modules.json`). Without `--scope` only locks and dependencies are checked, and the run is PASS-FLAGGED when `work/<task-id>/scope.json` exists for the branch. `--base` is mandatory; never pass the current HEAD as base.
 
-Red check: pass `--expect-red <commit>` once per test-first commit, i.e. the first commit of every SLICE builder and the test-first commit of a small task (`git log --format='%H %s' --fixed-strings --grep='(red)' <BASE>..HEAD`). Never for SKELETON (slice 0 must be green). The script checks out each commit in a temporary worktree, runs `setup` and `commands.test` there, and expects them to fail; a commit whose tests pass is FAIL ("tests pass before the code that should make them pass"), a commit that is missing or not an ancestor of HEAD is CONFIG-ERROR. Each check costs a full `setup`.
+Red check: pass `--expect-red <commit>` once for every commit that `git log --format='%H %s' --fixed-strings --grep='(red)' <BASE>..HEAD` lists: the first commit of every SLICE builder, and the test-first commits of a PORT-CHANGE builder or a small task. SKELETON has none (slice 0 must be green). The script checks out each commit in a temporary worktree, runs `setup` and `commands.test` there, and expects them to fail; a commit whose tests pass is FAIL ("tests pass before the code that should make them pass"), a commit that is missing or not an ancestor of HEAD is CONFIG-ERROR. Each check costs a full `setup`.
 
 Acting on the result:
 - PASS: move on.

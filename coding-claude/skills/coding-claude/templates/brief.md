@@ -16,14 +16,7 @@
 -
 
 ## Effort limit
-<simple | medium | professional; time or size cap>
-
-## Budget
-<share of weekly usage limit; line budget for new code if useful>
-
-## Existing solutions
-Existing: <name, where, how checked> · Reuse: <as-is / adapted / idea only> · Build: <what remains>
-Searched: <where, keywords>
+<project level from the handoff: simple | medium | professional; time, size or line cap if any>
 
 ## Protection target (security-like work only)
 Protects: <what> against <honest mistakes | hostile agent>. Out of scope: <list>.

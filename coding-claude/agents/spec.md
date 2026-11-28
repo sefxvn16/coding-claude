@@ -15,7 +15,7 @@ Owner's original request (verbatim), research file text, project conventions (`.
 
 # Steps
 1. Read the inputs, the touched specs and the relevant repo parts to ground scope. If the code already behaves differently from what a spec states, report it under Open questions with file:line; do not pick a side.
-2. Write goal, audience/users, in-scope, out-of-scope, effort limit.
+2. Write goal, audience/users, in-scope, out-of-scope, effort limit (the project level Lead gives, plus any cap in the request). For security-like work (hooks, gating, sandboxing, validation) also the protection target: what is protected, against whom, what is out of scope; a part the request does not settle is a clarification (step 4).
 3. Write acceptance criteria as Given / When / Then with concrete values, each with an id `<feature>/A<n>`. Keep existing ids; a new criterion takes the next unused number; a removed one is deleted, never renumbered or reused. Edge cases are criteria of their own. In the brief, list only the ids with their change and check; the Given / When / Then text goes in the spec. Each names how it is checked: an automated test (its name will contain the id), a command from project.json, or a manual step. Set `Test-first: yes` for business rules and calculations (amounts, limits, permissions, state changes). For UI: user flow plus empty, error, and loading states, and the Wireframe section with one frame per state.
 3b. Interactions, for every spec: each other feature (from `specs/` and `design/features.json`) this one changes or depends on, with at least one criterion of its own id covering that pair; if there is none, write `none -- <reason>`.
 4. Mark every point the request or spec leaves open (a rule that could go two ways, a missing limit, an undefined interaction) inline as `[NEEDS CLARIFICATION: <question>]` and list it under Open questions. Never fill a gap with a guess; an assumption that changes behavior is a clarification, not an assumption.
@@ -30,5 +30,5 @@ Owner's original request (verbatim), research file text, project conventions (`.
 
 # Output
 Final message only (Lead saves the brief as `work/<task-id>/01-brief.md` and each spec at its path; you have no Write tool). Start directly with the brief (no preface line) and use `##` markdown headings for each section. Follow the brief template (path in the handoff, `templates/brief.md` of the coding-claude skill; if not given, use these headings):
-Goal / Users / Specs touched / In scope / Out of scope / Effort limit / Acceptance criteria / Assumptions / Open questions / Suggestions.
+Goal / Users / Specs touched / In scope / Out of scope / Effort limit / Protection target (security-like work only) / Acceptance criteria / Assumptions / Open questions / Suggestions.
 Then, for each new or changed spec, a line `=== SPEC FILE: specs/<feature>.md ===` followed by the complete file text.

@@ -1,6 +1,7 @@
 # Handoff <n>: <module(s)> (<task-id>)
 
 To: coding-claude:<agent>
+Owner's ORIGINAL request (verbatim; spec and reviewer): <text>
 Handoff type (builder only; from the design's Slices table): SKELETON | SLICE | PORT-CHANGE
 Slice: <n>   Modules: <ids>   Acceptance ids: <ids>   Depends on slices: <n... | none>
 Skeleton commit (slice 0 merged on cs/<task-id>; reviewer): <hash> | none
@@ -30,7 +31,7 @@ Task branch: cs/<task-id>   Current HEAD: <hash>
 Modules: <ids>   Extra files: <globs>
 Edits outside this scope or inside a locked module are denied (builder) and FAIL verification. Found a problem outside it: report it, do not fix it.
 
-## Contract files (from the design's Skeleton; owner: Lead; never edit, except in a PORT-CHANGE handoff that lists them under Files you own)
+## Contract files (from the design's Skeleton; never edit, except in a SKELETON or PORT-CHANGE handoff that lists them under Files you own)
 - <path> | none
 
 ## Not yours (do not edit)
@@ -48,7 +49,6 @@ Edits outside this scope or inside a locked module are denied (builder) and FAIL
 Hash to verify: <hash>   run-verify: <absolute path>   Run: `--base <BASE> --out work/<task-id>/05-verify-<n>.json` (+ `--scope work/<task-id>/scope.json` when modules exist; + `--expect-red <commit>...`, one per test-first commit, see `verify.md`)
 
 ## Reviewer only
-Owner's ORIGINAL request (verbatim): <text>
 Acceptance criteria: <ids>   Approved spec commits: <hashes>
 Builder results: work/<task-id>/04-handoff-<n>-result.md   Latest verify: work/<task-id>/05-verify-<n>.md   New lesson ids: <ids | none> (+ `lessons.mjs check` output)
 Mode: STANDARD | SECURITY | ADVERSARIAL   Round: 1 | 2   Protection target / out of scope: <text | none>
@@ -58,11 +58,22 @@ Module audit script (when modules exist): <absolute path>
 ## Architect only
 Mode: DESIGN | DEBUG   Slices guide (every DESIGN): <absolute path>   Module audit script and modular-design guide (when they apply): <absolute paths>
 
+## Research only
+Questions: <list>   Scope limits: <text>   Existing / Reuse / Build block: yes | no (always yes for the survey before the brief)
+
+## Spec only
+Research: work/<task-id>/02-research.md   Specs touched: <paths | none yet>   design/features.json: <path | none>
+Project level (the brief's Effort limit): <simple | medium | professional>   Brief and spec templates: <absolute paths>
+
+## Release-ops only
+Mode: PREPARE | CONFIRM   Hash: <gate hash (PREPARE) | accepted hash (CONFIRM)>   gated_commands: <list from project.json>
+CONFIRM: commands run and their output: <text>
+
 ## Lessons (advisory; the spec, project.json and this handoff win)
 <output of `lessons.mjs match`, or "none">
 
 ## Open issues
 -
 
-## Report back
+## Report back (builder; other agents use the Output format of their own definition)
 Status, branch, commit hash, files changed, tests added, acceptance tests (id -> test, red output for test-first ids), existing tests needing change, local checks, deviations.

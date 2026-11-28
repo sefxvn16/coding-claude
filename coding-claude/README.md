@@ -24,13 +24,13 @@ claude plugin marketplace add "D:\OneDrive\AI Relax\1_llm_configs\Claude\3_Plugi
 claude plugin install coding-claude@lyna --scope local
 ```
 
-`--scope local` writes to the project's `.claude/settings.local.json`, so the plugin is enabled only in that project. Run the commands from the project root. Directory marketplaces load plugins in place: after editing the plugin, start a new session (`/reload-plugins` in a live session: not verified); no reinstall or version bump.
+`--scope local` writes to the project's `.claude/settings.local.json`, so the plugin is enabled only in that project. Run the commands from the project root. Installed copies live in a versioned cache (`~/.claude/plugins/cache/lyna/coding-claude/<version>`), also for a directory marketplace: after editing the plugin, raise `version` in `.claude-plugin/plugin.json`, run `claude plugin marketplace update lyna`, then `claude plugin update coding-claude@lyna --scope local` in each project, and start a new session there.
 
 Then in the project: `/coding-claude:init`.
 
 ## Per-project setup: `/coding-claude:init`
 
-Creates `.studio/project.json` (commands detected from package.json, pyproject, Makefile, Cargo, go.mod), appends a block between `<!-- coding-claude:begin -->` and `<!-- coding-claude:end -->` to the project `CLAUDE.md`, and adds `work/` and `.claude/worktrees/` to `.gitignore`. Rerunning only fills missing keys and skips an existing block. Review and commit the result yourself: `.studio/project.json` must be committed (builder worktrees and the verifier only see committed config).
+Creates `.studio/project.json` (commands detected from package.json, pyproject, Makefile, Cargo, go.mod), appends a block between `<!-- coding-claude:begin -->` and `<!-- coding-claude:end -->` to the project `CLAUDE.md`, and adds `work/`, `.claude/worktrees/` and (when git does not track it) `PLAN.md` to `.gitignore`. Rerunning only fills missing keys and skips an existing block. Review and commit the result yourself: `.studio/project.json` must be committed (builder worktrees and the verifier only see committed config).
 
 ### `.studio/project.json`
 
@@ -82,7 +82,7 @@ Each feature has a lasting spec in `specs/<feature>.md` (template `skills/coding
 
 ## Lessons (`LESSONS.md`)
 
-Rules learned from real failures (a FAIL at the gate verify, step 7, that needed 2 or more fix rounds, or a fixed reviewer HIGH; early checks between slices never count), one line each in `LESSONS.md` at the project root, committed with the fix. Lead writes them with evidence (task-id, report, hashes), the reviewer checks each new line (KEEP/DROP), `scripts/lessons.mjs` validates (`check`), drops stale ones (`prune`: files gone, older than 180 days, over 20) and prints only the lines that match a handoff's files (`match`). Lessons are advisory: they never skip or loosen a check and lose to the spec, project.json and CLAUDE.md. The builder may not edit the file (hook); the verifier flags every change to it (never out of scope) so the reviewer checks it. Rules: `skills/coding-claude/references/lessons.md`.
+Rules learned from real failures (a FAIL at the gate verify, step 7, that needed 2 or more fix rounds, or a fixed reviewer HIGH; early checks between slices never count), one line each in `LESSONS.md` at the project root, committed by Lead in a `lessons: add` commit right after the fix. Lead writes them with evidence (task-id, report, hashes), the reviewer checks each new line (KEEP/DROP), `scripts/lessons.mjs` validates (`check`), drops stale ones (`prune`: files gone, older than 180 days, over 20) and prints only the lines that match a handoff's files (`match`). Lessons are advisory: they never skip or loosen a check and lose to the spec, project.json and CLAUDE.md. The builder may not edit the file (hook); the verifier flags every change to it (never out of scope) so the reviewer checks it. Rules: `skills/coding-claude/references/lessons.md`.
 
 ## Usage
 
