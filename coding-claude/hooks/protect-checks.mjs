@@ -1,6 +1,7 @@
 // PreToolUse (Edit|Write|MultiEdit|NotebookEdit): guard protected_paths, check-config files and .studio/**.
 // Builder: denied on existing protected files and anything outside its own worktree.
-// Everyone else: asked to confirm edits to protected files and edits in another git repository.
+// Everyone else: asked to confirm edits to protected files and edits in another git repository
+// that has no .studio/project.json of its own.
 // With .studio/modules.json: files in a locked module are denied for every agent; files outside the
 // task scope (work/<task-id>/scope.json of the cs/<task-id>[-n] branch) are denied for the builder
 // and asked for everyone else.
@@ -105,7 +106,7 @@ runHook('protect-checks', (input, { root }) => {
       permissionDecisionReason: `builder may write only inside its own worktree (${mine ?? 'unknown'}); "${abs}" is outside. Report to Lead.`,
     });
   }
-  if (!isBuilder && mine && theirs && !samePath(mine, theirs)) {
+  if (!isBuilder && mine && theirs && !samePath(mine, theirs) && !findProject(nearestDir(abs))) {
     return ask(`coding-claude: "${abs}" is in another git repository (${theirs}), outside the current one (${mine}). Confirm the cross-repo edit.`);
   }
 
