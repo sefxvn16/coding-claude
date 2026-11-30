@@ -9,6 +9,10 @@
         ]
       },
       {
+        "matcher": "Agent|Task",
+        "hooks": [{ "type": "command", "command": "node \"${CLAUDE_PLUGIN_ROOT}/hooks/limit-delegations.mjs\"", "timeout": 60 }]
+      },
+      {
         "matcher": "Edit|Write|MultiEdit|NotebookEdit",
         "hooks": [{ "type": "command", "command": "node \"${CLAUDE_PLUGIN_ROOT}/hooks/protect-checks.mjs\"", "timeout": 60 }]
       }

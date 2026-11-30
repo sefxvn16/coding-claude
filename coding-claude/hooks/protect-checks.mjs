@@ -64,7 +64,7 @@ function moduleCheck(project, rel, isBuilder) {
   }
 }
 
-function protectedPath(project, rel, abs, isBuilder) {
+function protectedPath(project, rel, abs, isBuilder, unattended) {
   const { config, broken } = project;
   const studio = isStudioPath(rel);
   const cfg = checkConfigKind(rel, config);
@@ -88,10 +88,13 @@ function protectedPath(project, rel, abs, isBuilder) {
   if (!isBuilder && !studio && !cfg && !broken && approvedTestChange(project, rel)) {
     return preToolUse({ additionalContext: `coding-claude: "${rel}" is listed in approved_test_changes (owner approved it at M1). The verifier will flag this change and the reviewer examines it.` });
   }
+  if (unattended && !studio && cfg && !cfg.hard && !matchPath(rel, config.protected_paths)) {
+    return preToolUse({ additionalContext: `coding-claude: "${rel}" is a ${cfg.kind}; allowed in an unattended run. The verifier flags changes to its check configuration and the reviewer examines them.` });
+  }
   return ask(`coding-claude: "${rel}" is a protected check path (${pattern}). Loosening, skipping or deleting tests needs owner approval; confirm only if the owner approved it. Verifier will flag this change.${note}`);
 }
 
-runHook('protect-checks', (input, { root }) => {
+runHook('protect-checks', (input, { root, run }) => {
   const file = input.tool_input?.file_path || input.tool_input?.notebook_path;
   if (typeof file !== 'string') return null;
   const cwd = input.cwd || root;
@@ -123,7 +126,7 @@ runHook('protect-checks', (input, { root }) => {
 
   const mod = moduleCheck(project, rel, isBuilder);
   if (mod && typeof mod === 'object') return mod;
-  const out = protectedPath(project, rel, abs, isBuilder);
+  const out = protectedPath(project, rel, abs, isBuilder, Boolean(run) && !run.broken && run.run.unattended === true);
   const decision = out?.hookSpecificOutput?.permissionDecision;
   if (decision === 'deny') return out;
   const modAsk = mod?.hookSpecificOutput?.permissionDecisionReason;

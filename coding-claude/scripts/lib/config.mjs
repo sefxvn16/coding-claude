@@ -3,6 +3,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { spawnSync } from 'node:child_process';
 import { validateGateConfig } from '../../skills/coding-claude/templates/gate/gate.mjs';
+import { beat, heldByOther, isUnattended, readRun, staleMs } from './run.mjs';
 
 const CONFIG_REL = path.join('.studio', 'project.json');
 
@@ -25,6 +26,15 @@ export function validateSchema(config) {
     if (!t || typeof t !== 'object' || Array.isArray(t) || !Object.values(t).every((x) => typeof x === 'number' && Number.isFinite(x))) {
       throw new Error('"timeouts" must be an object of numbers');
     }
+  }
+  if ('unattended' in c) {
+    const u = c.unattended;
+    const keys = ['weekly_stop_percent', 'rollover_soft_tokens', 'rollover_hard_tokens'];
+    if (!u || typeof u !== 'object' || Array.isArray(u) || !Object.entries(u).every(([k, x]) => keys.includes(k) && typeof x === 'number' && Number.isFinite(x) && x > 0)) {
+      throw new Error(`"unattended" must be an object with positive numbers under ${keys.join(', ')}`);
+    }
+    if (u.weekly_stop_percent > 100) throw new Error('"unattended.weekly_stop_percent" must be at most 100');
+    if ((u.rollover_soft_tokens ?? 250000) >= (u.rollover_hard_tokens ?? 350000)) throw new Error('"unattended.rollover_soft_tokens" must be below "rollover_hard_tokens"');
   }
   for (const k of ['protected_paths', 'gated_commands', 'm2_triggers']) {
     if (k in c && !isStrArray(c[k])) throw new Error(`"${k}" must be an array of strings`);
@@ -190,12 +200,28 @@ export function runHook(name, handler, onError = null) {
     const project = findProject(input.cwd || process.cwd());
     if (!project) return process.exit(0);
     if (project.broken) log({ hook: name, error: `config broken: ${project.error}` });
+    const state = readRun(input.cwd || process.cwd());
+    const unattended = isUnattended(state);
     let out;
     try {
-      out = handler(input, project);
+      const other = state && !state.broken && unattended ? heldByOther(state, input.session_id, staleMs(project.config)) : null;
+      if (other) {
+        out = preToolUse({ permissionDecision: 'deny', permissionDecisionReason: `coding-claude: another session is working on this unattended run (work/run.beat, last activity ${other.minutes} min ago). Change nothing and stop.` });
+      } else {
+        if (state && !state.broken && unattended) beat(state, input.session_id);
+        out = handler(input, { ...project, run: state });
+      }
     } catch (err) {
       log({ hook: name, error: String(err?.stack || err) });
-      out = onError ? onError(input, err, project) : null;
+      out = onError ? onError(input, err, { ...project, run: state }) : null;
+    }
+    if (out && unattended && out.hookSpecificOutput?.permissionDecision === 'ask') {
+      const why = state.broken ? 'work/run.json cannot be parsed, so this is treated as an unattended run (fix or delete the file)' : 'Unattended run';
+      const next = input.agent_type
+        ? 'Do not retry; report it to Lead in one line in your result and continue with the rest.'
+        : 'Add a waiting item to PLAN.md (what you needed and why) and continue with work that does not depend on it.';
+      out.hookSpecificOutput.permissionDecision = 'deny';
+      out.hookSpecificOutput.permissionDecisionReason = `${out.hookSpecificOutput.permissionDecisionReason} ${why}: nobody can answer. ${next}`;
     }
     if (out) {
       log({ hook: name, decision: out.hookSpecificOutput?.permissionDecision ?? 'context', tool: input.tool_name, agent: input.agent_type });
