@@ -1,3 +1,5 @@
+Read <absolute path of worker.md, from SKILL.md Paths> before anything else.
+
 # Handoff <n>: <module(s)> (<task-id>)
 
 To: coding-claude:<agent>
@@ -49,7 +51,7 @@ Edits outside this scope or inside a locked module are denied (builder) and FAIL
 Hash to verify: <hash>   run-verify: <absolute path>   Run: `--base <BASE> --out work/<task-id>/05-verify-<n>.json` (+ `--scope work/<task-id>/scope.json` when modules exist; + `--expect-red <commit>...`, one per test-first commit, see `verify.md`)
 
 ## Reviewer only
-Acceptance criteria: <ids>   Approved spec commits: <hashes>
+Acceptance criteria: <ids>   Spec commits (approved or decided by Lead): <hashes>
 Builder results: work/<task-id>/04-handoff-<n>-result.md   Latest verify: work/<task-id>/05-verify-<n>.md   New lesson ids: <ids | none> (+ `lessons.mjs check` output)
 Mode: STANDARD | SECURITY | ADVERSARIAL   Round: 1 | 2   Protection target / out of scope: <text | none>
 Slice table (from PLAN.md; commit range from..to and handoff type per slice): <table | one slice>
@@ -76,4 +78,4 @@ CONFIRM: commands run and their output: <text>
 -
 
 ## Report back (builder; other agents use the Output format of their own definition)
-Status, branch, commit hash, files changed, tests added, acceptance tests (id -> test, red output for test-first ids), existing tests needing change, local checks, deviations.
+Status, branch, commit hash, files changed, tests added, acceptance tests (id -> test, red output for test-first ids), existing tests needing change, local checks, decisions taken (choice -- why), deviations.

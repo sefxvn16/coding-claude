@@ -7,7 +7,7 @@ Read when intake step 4 classifies the task as complex.
 |---|---|---|---|---|
 | 1 Survey | `coding-claude:research` | `02-research.md` | `gates.md` | you cross-checked the decisive facts against sources |
 | 2 Brief | `coding-claude:spec` | `01-brief.md` + new or changed `specs/<feature>.md` | `specs.md` | every criterion is Given/When/Then with an id and a check method; ambiguities marked, not guessed |
-| **M1** | owner | `dossier-M1.md` (with spec diff) | | approve / amend / stop; answers written into the spec. One batch: open questions with their defaults, reuse vs build, budget, existing tests expected to change |
+| **M1** | owner | `dossier-M1.md` (with spec diff) | | approve / amend / stop; answers written into the spec. One batch: open questions with their defaults, reuse vs build, budget, existing tests expected to change, a new dependency or interface change the research shows, a spec that disagrees with touched code |
 | 2b Spec commit | you | spec commit on `cs/<task-id>` | `specs.md` | no `NEEDS CLARIFICATION` left |
 | 3 Design (if needed) | research, then `coding-claude:architect` | `03-design.md` | always give the architect `slices.md`; `modules.md` if registry; new project, new feature area or oversized code: also `modular-design.md` (no registry: never invent one inside a task; strict mode: propose it to the owner, batched mode: SKILL.md section 9); M2 condition: `review.md` (ADVERSARIAL design review before build) | builder will not need to guess; Slices table filled (no design: the task is one slice, handoff type SLICE) |
 | **M2** (conditional) | owner | `dossier-M2.md` | | only for architecture change, new dependency, public-interface change, schema change (see `m2_triggers`) |
@@ -26,10 +26,10 @@ Early check (steps 4b and 6): run the verify script yourself (path: SKILL.md Pat
 
 After a gate verify FAIL or a reviewer HIGH finding: read `lessons.md` ("When to write") before the fix commit.
 
-Outside the four milestones, interrupt the owner only for: the fix-round limit (SKILL.md section 6), a needed change of scope or criteria, a data or security risk. Batched mode: SKILL.md section 9.
+Strict mode: outside the four milestones, interrupt the owner only for: the fix-round limit (SKILL.md section 6), a needed change of scope or criteria, a data or security risk. Batched mode: SKILL.md section 9.
 
 ## 7. Dossier at milestones
-One page from `templates/dossier.md`. The part above the audit line is for the owner: plain language of the owner's request, no file names, hashes or code terms; M3 also lists the decisions taken without the owner (from `PLAN.md`) and two or three steps to try the result by hand. The audit part holds the hash, evidence and report paths. M3 and M4 state the commit hash.
+One page from `templates/dossier.md`. The part above the audit line is for the owner: plain language of the owner's request, no file names, hashes or code terms; M3 also lists the decisions taken without the owner (from `work/<task-id>/decisions.tsv`, in plain words) and two or three steps to try the result by hand. The audit part holds the hash, evidence and report paths. M3 and M4 state the commit hash.
 
 ## 8. Who writes what
-You save: 01, 02, 03 (`03-design.md`, `03-design-review.md`, `03-debug-<n>.md`), 04-handoff, 04-handoff-<n>-result, 06-review-<round>, 07, dossiers, and commit `specs/**`. The verifier's script writes 05. Keep `PLAN.md` current: mark an item done only with PASS and evidence.
+You save: 01, 02, 03 (`03-design.md`, `03-design-review.md`, `03-debug-<n>.md`), 04-handoff, 04-handoff-<n>-result, 06-review-<round>, 07, `decisions.tsv`, dossiers, and commit `specs/**`. The verifier's script writes 05. Keep `PLAN.md` current: mark an item done only with PASS and evidence.

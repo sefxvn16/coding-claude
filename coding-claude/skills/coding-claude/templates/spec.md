@@ -25,7 +25,7 @@ Check: <test name containing the id | command | manual step>   Test-first: yes |
 <one ASCII or mermaid frame per state: normal, empty, error, loading; layout, labels and actions only>
 
 ## Decisions
-- <YYYY-MM-DD>: <question> -> <owner's answer>
+- <YYYY-MM-DD>: <question> -> <owner's answer | default taken | decided by Lead>
 
 ## Out of scope
 -

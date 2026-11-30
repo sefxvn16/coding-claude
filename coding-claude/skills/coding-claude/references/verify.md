@@ -6,7 +6,7 @@ Red check: pass `--expect-red <commit>` once for every commit that `git log --fo
 
 Acting on the result:
 - PASS: move on.
-- PASS-FLAGGED: protected tests, `.studio/**` or check-config files changed, or dependency flags. You and the reviewer judge every flag; loosening or deleting needs owner approval.
+- PASS-FLAGGED: protected tests, `.studio/**` or check-config files changed, or dependency flags. You and the reviewer judge every flag; loosening or deleting needs owner approval unless the path is in `approved_test_changes`.
 - FAIL: back to build; round limits in SKILL.md §6. A red-check FAIL means the slice's tests do not prove the new behavior: the builder rewrites them.
 - INVALID: HEAD or tracked files changed while commands ran (or skip-worktree/assume-unchanged flags on protected files). Find out why, then rerun.
 - CONFIG-ERROR "config changed, needs owner approval": `.studio/project.json` `commands`, `protected_paths`, `gated_commands`, `rules`, `fail_output`, `setup` or `autonomy` differ from the merge-base. Ask the owner; if approved, commit the approved config change on the integration branch as its own commit, rebase (or re-cut) `cs/<task-id>` onto it, record that commit as the new BASE in `PLAN.md` and the handoffs, and verify with it. Never bypass.

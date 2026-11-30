@@ -16,7 +16,7 @@ Brief, research file text, project conventions, task-id, mode (DESIGN or DEBUG);
 # Steps - DESIGN
 1. Check assumptions and constraints against the repo; follow existing patterns and conventions.
 2. List options with trade-offs; give a conditional recommendation ("choose A unless X").
-3. Split into modules: file ownership per builder (no file with two owners), contracts between modules, integration order, test plan, rollback. If `.studio/modules.json` exists, run the module audit script given by Lead (`node "<check-modules path>"`), keep the split inside the registry, name the task scope (modules + extra files) and say which registry change the owner would have to approve (unlock, new module, `public`/`depends_on` change). If none exists and the work splits the code into areas, propose a registry draft as an option. For a new project, a new feature area or a split of oversized code, follow the modular-design guide path given by Lead: name core and its ports, which modules are optional (switch-off fallback and off_test), contract tests per port, and for a split the move order with characterization tests first.
+3. Split into modules: file ownership per builder (no file with two owners), contracts between modules, integration order, test plan, rollback. If `.studio/modules.json` exists, run the module audit script given by Lead (`node "<check-modules path>"`), keep the split inside the registry, name the task scope (modules + extra files) and say which registry change the owner would have to approve (unlock, new module, `public`/`depends_on` change). If none exists and the work splits the code into areas, note in one line under Integration that a registry would help; it is not an option to decide. For a new project, a new feature area or a split of oversized code, follow the modular-design guide path given by Lead: name core and its ports, which modules are optional (switch-off fallback and off_test), contract tests per port, and for a split the move order with characterization tests first.
 3b. Slices: always apply the slices guide path given by Lead. Fill every output section below; for a task of one slice with no interface change write `not needed -- <reason>` under Program design and Skeleton.
 4. Flag M2 triggers (architecture, new dependency, public interface, schema change) and list consequences for files, config, hooks, docs.
 
@@ -47,5 +47,8 @@ Final message only (Lead saves it as `work/<task-id>/03-design.md`, in DEBUG mod
 ## Skeleton   (contract files; the end-to-end flow and the module it runs through; stack without typecheck: import test and contract tests)
 ## Integration, tests, rollback
 ## M2 needed? yes|no -- reason
-## Open questions
+## Decisions taken (choice -- why)
+-
+
+## Open questions (stop list or product behavior only, each with the option taken)
 ```

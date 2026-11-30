@@ -11,7 +11,7 @@ Write everything above the audit line in the owner's language, without hashes or
 ## Seen working (M3, M4)
 - <what was run and what it showed, one line each>
 
-## Decisions taken for you (M3; from PLAN.md)
+## Decisions taken for you (M3; from decisions.tsv, in plain words)
 - <decision> -- why: <reason> -- to undo: <what it takes> | none
 
 ## Try it yourself (M3)
@@ -22,7 +22,8 @@ Write everything above the audit line in the owner's language, without hashes or
 
 ## Decision needed
 <one clear question>
-M1 also lists, in one batch: every open question with its default; reuse vs build; the budget; the existing tests expected to change (paths); the spec changes (diff under Audit).
+Waiting items (each with its default): <list | none>
+M1 also lists, in one batch: every open question with its default; reuse vs build; the budget; the existing tests expected to change; a new dependency or interface change the research shows; a spec that disagrees with code the task touches (paths); the spec changes (diff under Audit).
 
 ## Options
 1. Approve -- <consequence>
