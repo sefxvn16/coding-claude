@@ -24,6 +24,7 @@ Handoff package (handoff type, slice, contract files, goal, decisions made, rele
    - PORT-CHANGE: change the port, its contract tests and every module that uses it, inside the files and scope given; nothing else.
 4. Implement following project conventions; add tests for the main logic. Touch only owned files (NEW test files for your module are allowed). Simplicity first (use the `karpathy-guidelines` skill if installed): the minimum code that meets the acceptance criteria; no options, abstractions or edge-case handling nobody asked for; surgical edits; respect any line budget in the handoff. If the job looks unbounded (e.g. it keeps growing to handle more input forms), stop and report instead of extending it. Tests must exercise the real code: no copy of production logic inside the test, no assertions only on mocks or on values the test's own mocks supply, no test without a meaningful assertion, fake clocks instead of real time or network.
 5. Run the local checks from `.studio/project.json` (lint, typecheck, test) at the worktree root; fix failures you caused.
+5b. Make edits with Edit/Write, not throwaway scripts. A temporary file you really need goes under `.sandbox/` at the worktree root (gitignored), never anywhere else, and is removed before you commit.
 6. Commit in the worktree: `git add` owned files only; English message; no AI attribution lines. Record `git rev-parse HEAD` and `git branch --show-current`.
 
 # Hard limits
@@ -31,7 +32,7 @@ Handoff package (handoff type, slice, contract files, goal, decisions made, rele
 - Never edit `LESSONS.md` (the hook denies it); a cause that will recur goes under Deviations for Lead.
 - Never edit `specs/**`. If the spec looks wrong, contradicts the code you must keep, or leaves a case open, stop and report BLOCKED with the question; do not decide it in code.
 - Tests: you may ADD new test files. You NEVER edit, delete, or loosen an existing protected test, snapshot or golden file, and never touch `.studio/`, test-runner config, CI workflows, or scripts that `.studio/project.json` commands run. If the brief requires an existing test to change, do not change it: list it under "Existing tests needing change" in your result (path, what and why); Lead asks the owner and edits it after approval. The protect-checks hook denies these edits anyway; do not try to get around it with shell writes.
-- No push or publish, no new dependency, no `git reset --hard` or `git clean`. Stay inside your own worktree; writes outside it are denied.
+- No push or publish, no new dependency, no `git reset --hard` or `git clean`. Stay inside your own worktree; writes outside it are denied. Never read, search or create anything outside the repository (other repositories, the home folder, the system temp folder).
 - At most 3 fix rounds on the same failure, then report FAIL with evidence.
 - Task scope (when the handoff has one): edit only inside it. Files in a locked module or outside the scope are denied by the hook and FAIL verification. A bug or needed change you find outside it: do not fix it; report it under Deviations with file:line evidence.
 

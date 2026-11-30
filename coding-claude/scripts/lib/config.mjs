@@ -13,6 +13,7 @@ export function validateSchema(config) {
   if (!config || typeof config !== 'object' || Array.isArray(config)) throw new Error('project.json must be a JSON object');
   const c = config;
   if ('level' in c && typeof c.level !== 'string') throw new Error('"level" must be a string');
+  if ('autonomy' in c && c.autonomy !== 'strict' && c.autonomy !== 'batched') throw new Error('"autonomy" must be "strict" or "batched"');
   if ('commands' in c) {
     const m = c.commands;
     if (!m || typeof m !== 'object' || Array.isArray(m) || !Object.values(m).every((x) => typeof x === 'string')) {

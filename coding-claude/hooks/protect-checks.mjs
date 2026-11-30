@@ -25,6 +25,18 @@ function nearestDir(p) {
 
 const ask = (reason) => preToolUse({ permissionDecision: 'ask', permissionDecisionReason: reason });
 
+function approvedTestChange(project, rel) {
+  try {
+    const task = findTaskScopeFile(project.root);
+    if (!task?.file || path.basename(path.dirname(task.file)) !== task.branch.slice(3)) return false;
+    const list = JSON.parse(fs.readFileSync(task.file, 'utf8')).approved_test_changes;
+    const norm = (p) => String(p).replace(/\\/g, '/').replace(/^\.\//, '').toLowerCase();
+    return Array.isArray(list) && list.some((p) => norm(p) === norm(rel));
+  } catch {
+    return false;
+  }
+}
+
 /** Deny or ask output for locked/out-of-scope edits, a warning string, or null. */
 function moduleCheck(project, rel, isBuilder) {
   if (isStudioPath(rel) || rel.startsWith('work/') || rel === 'PLAN.md') return null;
@@ -71,6 +83,9 @@ function protectedPath(project, rel, abs, isBuilder) {
       });
     }
     if (!exists && !cfg) return null; // builder may add new files under protected paths (e.g. new tests)
+  }
+  if (!isBuilder && !studio && !cfg && !broken && approvedTestChange(project, rel)) {
+    return preToolUse({ additionalContext: `coding-claude: "${rel}" is listed in approved_test_changes (owner approved it at M1). The verifier will flag this change and the reviewer examines it.` });
   }
   return ask(`coding-claude: "${rel}" is a protected check path (${pattern}). Loosening, skipping or deleting tests needs owner approval; confirm only if the owner approved it. Verifier will flag this change.${note}`);
 }

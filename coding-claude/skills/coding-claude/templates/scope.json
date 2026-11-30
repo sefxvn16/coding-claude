@@ -1,4 +1,5 @@
 {
   "modules": ["billing"],
-  "files": ["tests/billing/**"]
+  "files": ["tests/billing/**"],
+  "approved_test_changes": []
 }

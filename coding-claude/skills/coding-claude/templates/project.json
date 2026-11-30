@@ -1,5 +1,6 @@
 {
   "level": "professional",
+  "autonomy": "batched",
   "setup": "",
   "commands": {
     "lint": "",

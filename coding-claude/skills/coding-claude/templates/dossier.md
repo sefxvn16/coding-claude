@@ -1,21 +1,28 @@
 # Dossier M<number>: <title> (<task-id>)
 
-Commit: <hash> (M3/M4 required; results below are for this hash only)
+Write everything above the audit line in the owner's language, without hashes or code terms; file names only where the owner must approve the file itself (spec files, tests to change).
 
-## Done
--
+## What is proposed (M1, M2)
+- <what will be built or changed, and what stays as it is>
 
-## Spec changes (M1: diff of specs/<feature>.md, open clarification questions)
--
+## What changed for you (M3, M4)
+- <what the product now does, or which fault is gone>
 
-## Evidence (commands actually run)
-- <command> -> <result> (verify report: work/<task-id>/05-verify-<n>.md)
+## Seen working (M3, M4)
+- <what was run and what it showed, one line each>
+
+## Decisions taken for you (M3; from PLAN.md)
+- <decision> -- why: <reason> -- to undo: <what it takes> | none
+
+## Try it yourself (M3)
+1. <step> -> <what you should see>
 
 ## Remaining risks
 -
 
 ## Decision needed
 <one clear question>
+M1 also lists, in one batch: every open question with its default; reuse vs build; the budget; the existing tests expected to change (paths); the spec changes (diff under Audit).
 
 ## Options
 1. Approve -- <consequence>
@@ -23,3 +30,13 @@ Commit: <hash> (M3/M4 required; results below are for this hash only)
 3. Stop -- <consequence>
 
 Recommendation: <option and condition>
+
+---
+## Audit
+Commit: <hash> (M3/M4 required; results below are for this hash only)
+
+Spec changes (M1: diff of specs/<feature>.md):
+-
+
+Evidence (commands actually run):
+- <command> -> <result> (verify report: work/<task-id>/05-verify-<n>.md; review: work/<task-id>/06-review-<round>.md)

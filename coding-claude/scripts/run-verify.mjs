@@ -16,7 +16,7 @@ import { checkRules, outputFailures } from '../skills/coding-claude/templates/ga
 
 const ORDER = ['lint', 'typecheck', 'test', 'build', 'integration'];
 const DEFAULT_TIMEOUT_S = 900;
-const GUARDED_KEYS = ['commands', 'protected_paths', 'gated_commands', 'rules', 'fail_output', 'setup'];
+const GUARDED_KEYS = ['commands', 'protected_paths', 'gated_commands', 'rules', 'fail_output', 'setup', 'autonomy'];
 const PACKAGE_KEYS = ['scripts', 'jest', 'vitest', 'mocha', 'ava', 'c8', 'nyc'];
 const SKIP_RE = /\.skip\(|\.only\(|\bxit\(|\bxdescribe\(|\bxtest\(|@pytest\.mark\.skip|\bpytest\.skip\(|@unittest\.skip|\bt\.Skip\(|@Disabled|\bit\.todo|\{\s*skip:\s*true\s*\}/g;
 const ASSERT_RE = /\bassert|\bexpect\(/g;
@@ -170,7 +170,9 @@ function resolveRedCommits(root, refs, config) {
 }
 
 async function redCheck(root, config, sha) {
-  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'cc-red-'));
+  const parent = path.join(root, '.claude', 'worktrees');
+  fs.mkdirSync(parent, { recursive: true });
+  const dir = fs.mkdtempSync(path.join(parent, 'cc-red-'));
   const check = { commit: sha, ok: false, reason: '', exitCode: null, failOutput: [], seconds: 0, outputTail: '' };
   try {
     git(['worktree', 'add', '--detach', dir, sha], root);
