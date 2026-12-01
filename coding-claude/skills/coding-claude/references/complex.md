@@ -29,7 +29,7 @@ After a gate verify FAIL or a reviewer HIGH finding: read `lessons.md` ("When to
 Strict mode: outside the four milestones, interrupt the owner only for: the fix-round limit (SKILL.md section 6), a needed change of scope or criteria, a data or security risk. Batched mode: SKILL.md section 9.
 
 ## 7. Dossier at milestones
-One page from `templates/dossier.md`. The part above the audit line is for the owner: plain language of the owner's request, no file names, hashes or code terms; M3 also lists the decisions taken without the owner (from `work/<task-id>/decisions.tsv`, in plain words) and two or three steps to try the result by hand. The audit part holds the hash, evidence and report paths. M3 and M4 state the commit hash.
+One page from `templates/dossier.md`. The part above the audit line is for the owner: plain language of the owner's request, no file names, hashes or code terms; M3 also lists the decisions taken without the owner (from `work/<task-id>/decisions.tsv`, in plain words; the ones the reviewer flagged come first, with their risk) and two or three steps to try the result by hand. The audit part holds the hash, evidence and report paths. M3 and M4 state the commit hash.
 
 ## 8. Who writes what
 You save: 01, 02, 03 (`03-design.md`, `03-design-review.md`, `03-debug-<n>.md`), 04-handoff, 04-handoff-<n>-result, 06-review-<round>, 07, `decisions.tsv`, dossiers, and commit `specs/**`. The verifier's script writes 05. Keep `PLAN.md` current: mark an item done only with PASS and evidence.

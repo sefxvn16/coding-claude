@@ -12,6 +12,9 @@ Write everything above the audit line in the owner's language, without hashes or
 - <what was run and what it showed, one line each>
 
 ## Decisions taken for you (M3; from decisions.tsv, in plain words)
+Worth a look (the reviewer's "Decisions to flag", at most three, first):
+- <decision> -- risk: <what could go wrong> -- to undo: <what it takes> | none flagged
+The rest:
 - <decision> -- why: <reason> -- to undo: <what it takes> | none
 
 ## Try it yourself (M3)

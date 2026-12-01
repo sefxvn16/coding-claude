@@ -76,7 +76,10 @@ function scan(s) {
   return { segments };
 }
 
-const forms = (p) => [...new Set([p, p.replace(/\\/g, '/')])];
+const scriptPath = (file) => {
+  const parts = file.split(/[\\/]+/).map((part) => part.replace(/[.*+?^${}()|[\]\\]/g, '\\$&'));
+  return new RegExp(`(?<=^|[\\s"'])${parts.join('[\\\\/]')}(?=$|[\\s"'])`, 'gi');
+};
 
 function gitAllowed(args, cwd, root) {
   let i = 0;
@@ -137,12 +140,7 @@ function evaluate(command, ctx) {
   let s = String(command);
   if (/[\r\n]/.test(s)) return 'newline (multiline input and heredocs are not allowed)';
   // the exact plugin script paths (the only place a backslash is allowed) become unforgeable markers
-  for (const [key, file] of [['verify', VERIFY], ['modules', MODULES]]) {
-    for (const f of forms(file)) {
-      const re = new RegExp(`(?<=^|[\\s"'])${f.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}(?=$|[\\s"'])`, 'gi');
-      s = s.replace(re, ctx.marks[key]);
-    }
-  }
+  for (const [key, file] of [['verify', VERIFY], ['modules', MODULES]]) s = s.replace(scriptPath(file), ctx.marks[key]);
   if (s.includes('\\')) return 'backslash (use forward slashes in paths)';
   for (const [re, why] of RAW_DENY) if (re.test(s)) return why;
   const r = scan(s);

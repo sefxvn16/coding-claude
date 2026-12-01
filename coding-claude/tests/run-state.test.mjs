@@ -113,6 +113,18 @@ for (const [name, bad] of [
   check(`invalid unattended config (${name}): treated as broken`, probe() === 'ask', probe());
 }
 
+fs.writeFileSync(projectJson, JSON.stringify(cfg));
+fs.rmSync(runFile, { force: true });
+const verifyScript = path.join(plugin, 'scripts', 'run-verify.mjs');
+const readonly = (command, type = 'coding-claude:verifier') => decision(hook('restrict-readonly.mjs', { session_id: 'A', agent_type: type, tool_name: 'Bash', tool_input: { command } }));
+for (const [name, p] of [
+  ['forward slashes', verifyScript.replace(/\\/g, '/')],
+  ['backslashes', verifyScript.replace(/\//g, '\\')],
+  ['mixed separators', plugin.replace(/\//g, '\\') + '/scripts/run-verify.mjs'],
+]) check(`verifier: plugin script path with ${name} allowed`, readonly(`node "${p}" --base HEAD`) === 'none', readonly(`node "${p}" --base HEAD`));
+check('verifier: another script with backslashes denied', readonly(`node "${plugin.replace(/\//g, '\\')}\\scripts\\lessons.mjs" check`) === 'deny');
+check('reviewer: run-verify denied', readonly(`node "${verifyScript.replace(/\\/g, '/')}" --base HEAD`, 'coding-claude:reviewer') === 'deny');
+
 fs.rmSync(here, { recursive: true, force: true });
 console.log(fails.length ? `\nFAILED: ${fails.join('; ')}` : '\nALL PASS');
 process.exit(fails.length ? 1 : 0);
