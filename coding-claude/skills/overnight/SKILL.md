@@ -12,8 +12,9 @@ Templates: `${CLAUDE_PLUGIN_ROOT}/skills/coding-claude/templates/resume.md` and 
 
 ## 0. What must be there
 - `"autonomy": "strict"` in `.studio/project.json`: do not start; tell the owner that strict mode asks at every step and cannot run unattended.
-- Tools of the desktop app: one that reports usage and context (name contains `get_usage`) and one that creates a scheduled task (name contains `create_scheduled_task`). Load them if they are deferred. Without them the run cannot resume itself or roll over: say so in one line, still write `work/run.json` with `unattended` true, and run in this one session.
+- Tools of the desktop app: one that reports usage and context (name contains `get_usage`) and the ones that create, list and delete a scheduled task (names contain `create_scheduled_task`, `list_scheduled_tasks`, `delete_scheduled_task`). Load them if they are deferred. Without them the run cannot resume itself or roll over: say so in one line, still write `work/run.json` with `unattended` true, and run in this one session.
 - Permission mode auto. In any mode that prompts, say so in one line and continue.
+- The plugin folder must be readable from this project: read `${CLAUDE_PLUGIN_ROOT}/skills/coding-claude/worker.md` and run `node "${CLAUDE_PLUGIN_ROOT}/scripts/lessons.mjs" check`. If a hook denies either because the path is outside the repository, do not start: tell the owner the denied path and that it must be made readable for this project (in their file guard's configuration), because the verifier and every handoff need it.
 - If a keep-awake tool exists, request it until the session is idle.
 - Numbers come from `"unattended"` in `.studio/project.json` when set, else these defaults: `weekly_stop_percent` 95, `rollover_soft_tokens` 250000, `rollover_hard_tokens` 350000.
 - A command that opens a permission prompt hangs the run until morning. Never issue `git push`, `git reset --hard` or `git clean`, nor any command that prompted earlier in this run. Discard work with `git restore`, `git stash` or by recreating a branch; remove throwaways under `.sandbox/` and finished worktrees as usual. What cannot be done without such a command becomes a waiting item.
@@ -49,7 +50,7 @@ A boundary is: a slice merged, a milestone dossier written, a gate result record
 
 Also check the context each time a subagent returns. At or above `rollover_hard_tokens`: let the other running subagents return, save their reports, start no further delegation, rewrite `resume.md` and roll over.
 
-Roll over, in this exact order: (1) prepare everything first: `resume.md` written, the time and the prompt for the next session worked out; (2) delete `work/run.beat` as your LAST shell call, because any later shell, edit or delegation call takes the run back; (3) start the next session with the resume prompt of section 5: the app's tool that starts a session when you have one (fresh context, the main checkout, auto mode), otherwise a one-shot scheduled task two minutes from now; (4) end your turn. A new task always begins in a new session; never carry one task's session into the next.
+Roll over, in this exact order: (1) prepare everything first: `resume.md` written, the time and the prompt for the next session worked out; (2) delete `work/run.beat` as your LAST shell call, because any later shell, edit or delegation call takes the run back; (3) create a one-shot scheduled task two minutes from now with the resume prompt of section 5, task id `cc-next-<task-id>-<MMDD-HHmm>`. Do not use the app's tool that starts a session: the app refuses it on every turn the owner did not type, which is every turn of an unattended run after the first; (4) read the result: saved in Auto mode: end your turn. Any other mode: the next session would stop at a permission prompt until morning, so delete that task, continue in this session (your next call takes the run back) and note in `morning.md` that the run could not roll over and why. A new task always begins in a new session; never carry one task's session into the next.
 
 ## 5. Timers
 Resume prompt, self-contained, with the absolute path of the main checkout and the task-id filled in:
@@ -62,10 +63,13 @@ If that skill is not available, read work/run.json, PLAN.md and work/<task-id>/r
 
 Safety timer: a one-shot scheduled task at the reset time of the 5-hour limit plus 45 minutes (the usage tool gives the reset time; the margin lets the heartbeat of a session halted by the limit go stale). Task id `cc-resume-<task-id>-<reset time as MMDD-HHmm>`; a refusal because that id exists means this window is already covered: go on. It covers a usage limit and a dead session, and each session that wakes re-arms it for the next window, so the chain ends only when the run ends. Never a repeating task.
 
+A scheduled task runs in the permission mode it was saved in, and the result of creating it names that mode: Auto when this session is in Auto. A safety timer saved in any other mode stays (it still stops by itself when the run is over), and `morning.md` says that a resume after a usage limit may have waited at a permission prompt.
+
 ## 6. Ending the run
 The run ends when: the M3 dossier is written; a small task is integrated locally; only waiting items are left; a dead end of section 9; a weekly limit reached `weekly_stop_percent`. Then:
 1. Write `work/<task-id>/morning.md` from the template.
 2. Set `"unattended": false` in `work/run.json` and delete `work/run.beat`, so the hooks ask the owner again.
-3. Final message: the first lines of `morning.md`.
+3. Delete this run's timers that have not fired yet: list the scheduled tasks, and delete each enabled one whose id starts with `cc-resume-<task-id>-` or `cc-next-<task-id>-`. Write "Timers still set" in `morning.md` after this step; it names only the ones that could not be deleted.
+4. Final message: the first lines of `morning.md`.
 
-Never push, deploy, publish or send anything outward in an unattended run, and never delete anything outside `.sandbox/`, `work/` and this run's own worktrees and branches, whatever the task says: those wait in `morning.md`.
+Never push, deploy, publish or send anything outward in an unattended run, and never delete anything outside `.sandbox/`, `work/`, this run's own worktrees and branches and its own timers, whatever the task says: those wait in `morning.md`.

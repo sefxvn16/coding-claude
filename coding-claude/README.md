@@ -97,7 +97,9 @@ The skill keeps its core rules in `skills/coding-claude/SKILL.md`; step-specific
 For a task nobody watches. Claude desktop app only (it uses the app's usage and scheduled-task tools), app open, computer awake, auto permission mode. The Lead runs the normal workflow with M1 on its defaults and M2 waiting for the owner, and:
 
 - rolls over to a fresh session at a boundary (slice merged, milestone, gate) once the context passes `rollover_soft_tokens` (default 250000), or right after the running subagents return once it passes `rollover_hard_tokens` (default 350000); a new task always starts in a new session. The baton is `work/<task-id>/resume.md`; the next session reads only `work/run.json`, `PLAN.md`, that file, the brief and the next handoff.
-- sets a one-shot timer at the 5-hour limit's reset time plus 45 minutes, re-armed by each session that wakes, so a run halted by the limit or a dead session resumes; no repeating timers.
+- the next session is started by a one-shot scheduled task two minutes ahead (the app refuses to start a session from a turn the owner did not type). The task must be saved in Auto mode, which happens when the session that creates it is in Auto; otherwise the run stays in its session and the morning report says so.
+- sets a one-shot timer at the 5-hour limit's reset time plus 45 minutes, re-armed by each session that wakes, so a run halted by the limit or a dead session resumes; no repeating timers. Timers that have not fired are deleted when the run ends.
+- needs the plugin's own folder to be readable from the project: a hook that confines the session to the repository must list that folder as readable, or the run does not start.
 - stops when any weekly limit reaches `weekly_stop_percent` (default 95).
 - writes `work/<task-id>/morning.md` when the run ends.
 
