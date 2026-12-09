@@ -6,16 +6,14 @@
 // imports that break the registry are flagged (dependency_check warn) or FAIL (block).
 // Exit 0 PASS / PASS-FLAGGED, 1 FAIL / INVALID, 2 CONFIG-ERROR.
 import fs from 'node:fs';
-import os from 'node:os';
 import path from 'node:path';
 import crypto from 'node:crypto';
-import { execFileSync, spawn, spawnSync } from 'node:child_process';
 import { checkConfigKind, findProject, isStudioPath, matchPath } from './lib/config.mjs';
 import { MODULES_REL, dependencyProblems, findTaskScopeFile, loadModules, loadScope, scopeProblem } from './lib/modules.mjs';
-import { checkRules, outputFailures } from '../skills/coding-claude/templates/gate/gate.mjs';
+import { checkRules } from '../skills/coding-claude/templates/gate/gate.mjs';
+import { ConfigError, markdownOut, resolveReportOut, toMarkdown } from './lib/verify-report.mjs';
+import { git, redCheck, resolveRedCommits, runCommands } from './lib/verify-run.mjs';
 
-const ORDER = ['lint', 'typecheck', 'test', 'build', 'integration'];
-const DEFAULT_TIMEOUT_S = 900;
 const GUARDED_KEYS = ['commands', 'protected_paths', 'gated_commands', 'rules', 'fail_output', 'setup', 'autonomy'];
 const PACKAGE_KEYS = ['scripts', 'jest', 'vitest', 'mocha', 'ava', 'c8', 'nyc'];
 const SKIP_RE = /\.skip\(|\.only\(|\bxit\(|\bxdescribe\(|\bxtest\(|@pytest\.mark\.skip|\bpytest\.skip\(|@unittest\.skip|\bt\.Skip\(|@Disabled|\bit\.todo|\{\s*skip:\s*true\s*\}/g;
@@ -23,69 +21,9 @@ const ASSERT_RE = /\bassert|\bexpect\(/g;
 const SNAPSHOT_RE = /(^|\/)__snapshots__\/|\.snap$|golden|(^|\/)snapshots?\//i;
 const IGNORED_PATHS = [':(exclude)work', ':(exclude,literal)PLAN.md', ':(exclude,glob)plans/*.md'];
 
-class ConfigError extends Error {}
+
 let reportOut;
 let reportRoot;
-
-const markdownOut = (out) => out.replace(/\.json$/i, '') + '.md';
-
-function realDestination(file) {
-  let ancestor = file;
-  const missing = [];
-  for (;;) {
-    try {
-      fs.lstatSync(ancestor);
-    } catch (error) {
-      if (error.code !== 'ENOENT') throw error;
-      const parent = path.dirname(ancestor);
-      if (parent === ancestor) throw error;
-      missing.unshift(path.basename(ancestor));
-      ancestor = parent;
-      continue;
-    }
-    return path.join(fs.realpathSync(ancestor), ...missing);
-  }
-}
-
-function inside(parent, child) {
-  const relative = path.relative(parent, child);
-  return relative !== '' && relative !== '..' && !relative.startsWith('..' + path.sep) && !path.isAbsolute(relative);
-}
-
-function resolveReportOut(root, out) {
-  const resolved = path.resolve(root, out);
-  const work = path.resolve(root, 'work');
-  const realWork = path.join(fs.realpathSync(root), 'work');
-  for (const target of [resolved, markdownOut(resolved)]) {
-    if (!inside(work, target)) throw new ConfigError('--out must resolve inside the project work/ directory');
-    try {
-      if (fs.lstatSync(target).isSymbolicLink()) throw new ConfigError('--out report targets must not be symlinks');
-    } catch (error) {
-      if (error.code !== 'ENOENT') throw error;
-    }
-    try {
-      const st = fs.lstatSync(target);
-      if (st.isFile() && st.nlink > 1) throw new ConfigError('--out report targets must not be hardlinked (link count > 1)');
-    } catch (error) {
-      if (error.code !== 'ENOENT') throw error;
-    }
-    if (!inside(realWork, realDestination(target))) {
-      throw new ConfigError('--out must resolve inside the real project work/ directory');
-    }
-  }
-  return resolved;
-}
-
-function git(args, cwd, allowFail = false) {
-  try {
-    return execFileSync('git', ['-c', 'core.quotePath=false', ...args], {
-      cwd, encoding: 'utf8', maxBuffer: 256 * 1024 * 1024, stdio: ['ignore', 'pipe', 'pipe'],
-    });
-  } catch (e) {
-    if (allowFail) return null;
-    throw e;
-  }
-}
 
 function parseArgs(argv) {
   const a = { expectRed: [] };
@@ -103,101 +41,6 @@ function stable(v) {
   if (Array.isArray(v)) return `[${v.map(stable).join(',')}]`;
   if (v && typeof v === 'object') return `{${Object.keys(v).sort().map((k) => `${JSON.stringify(k)}:${stable(v[k])}`).join(',')}}`;
   return JSON.stringify(v ?? null);
-}
-
-function tail(text, lines = 30, chars = 3000) {
-  const t = text.split(/\r?\n/).slice(-lines).join('\n');
-  return t.length > chars ? t.slice(-chars) : t;
-}
-
-function timeoutFor(config, name) {
-  const t = config.timeouts;
-  for (const v of [t?.[name], t?.default]) if (typeof v === 'number' && v > 0 && Number.isFinite(v)) return v;
-  return DEFAULT_TIMEOUT_S;
-}
-
-function runCommand(root, cmd, timeoutS) {
-  return new Promise((resolve) => {
-    const started = Date.now();
-    const child = spawn(cmd, { cwd: root, shell: true, windowsHide: true, detached: process.platform !== 'win32', stdio: ['ignore', 'pipe', 'pipe'] });
-    let out = '';
-    let timedOut = false;
-    const collect = (d) => { out += d; if (out.length > 2e6) out = out.slice(-1e6); };
-    child.stdout.on('data', collect);
-    child.stderr.on('data', collect);
-    child.on('error', (e) => { out += String(e); });
-    const timer = setTimeout(() => {
-      timedOut = true;
-      try {
-        if (process.platform === 'win32') spawnSync('taskkill', ['/pid', String(child.pid), '/T', '/F']);
-        else process.kill(-child.pid, 'SIGKILL');
-      } catch { /* already gone */ }
-    }, timeoutS * 1000);
-    child.on('close', (code) => {
-      clearTimeout(timer);
-      resolve({ exitCode: timedOut ? 124 : (code ?? 1), timedOut, out, seconds: Math.round((Date.now() - started) / 100) / 10 });
-    });
-  });
-}
-
-async function runCommands(root, config) {
-  const results = [];
-  for (const name of ORDER) {
-    const cmd = config.commands?.[name];
-    if (typeof cmd !== 'string' || !cmd.trim()) continue;
-    const timeoutS = timeoutFor(config, name);
-    const r = await runCommand(root, cmd, timeoutS);
-    const failOutput = outputFailures(config, name, r.out);
-    results.push({
-      name, command: cmd, exitCode: r.exitCode, ok: r.exitCode === 0 && !failOutput.length, failOutput, timedOut: r.timedOut, timeoutSeconds: timeoutS,
-      seconds: r.seconds, outputTail: tail(r.out + (r.timedOut ? `\n[killed after ${timeoutS}s timeout]` : '')),
-    });
-  }
-  return results;
-}
-
-function resolveRedCommits(root, refs, config) {
-  if (!refs.length) return [];
-  const testCmd = config.commands?.test;
-  if (typeof testCmd !== 'string' || !testCmd.trim()) throw new ConfigError('--expect-red needs commands.test in .studio/project.json');
-  return refs.map((ref) => {
-    if (!ref) throw new ConfigError('--expect-red needs a commit');
-    const sha = git(['rev-parse', '--verify', '--quiet', `${ref}^{commit}`], root, true)?.trim();
-    if (!sha) throw new ConfigError(`--expect-red commit not found: ${ref}`);
-    if (git(['merge-base', '--is-ancestor', sha, 'HEAD'], root, true) === null) throw new ConfigError(`--expect-red commit ${sha.slice(0, 12)} is not an ancestor of HEAD`);
-    return sha;
-  });
-}
-
-async function redCheck(root, config, sha) {
-  const parent = path.join(root, '.claude', 'worktrees');
-  fs.mkdirSync(parent, { recursive: true });
-  const dir = fs.mkdtempSync(path.join(parent, 'cc-red-'));
-  const check = { commit: sha, ok: false, reason: '', exitCode: null, failOutput: [], seconds: 0, outputTail: '' };
-  try {
-    git(['worktree', 'add', '--detach', dir, sha], root);
-    const setup = typeof config.setup === 'string' ? config.setup.trim() : '';
-    if (setup) {
-      const s = await runCommand(dir, setup, timeoutFor(config, 'setup'));
-      if (s.exitCode !== 0) {
-        check.reason = `setup failed (exit ${s.exitCode}): red state could not be checked`;
-        check.outputTail = tail(s.out);
-        return check;
-      }
-    }
-    const r = await runCommand(dir, config.commands.test, timeoutFor(config, 'test'));
-    check.exitCode = r.exitCode;
-    check.failOutput = outputFailures(config, 'test', r.out);
-    check.seconds = r.seconds;
-    check.outputTail = tail(r.out + (r.timedOut ? '\n[killed after timeout]' : ''));
-    check.ok = r.exitCode !== 0 || check.failOutput.length > 0;
-    check.reason = check.ok ? 'tests fail as expected' : 'tests pass before the code that should make them pass';
-    return check;
-  } finally {
-    git(['worktree', 'remove', '--force', dir], root, true);
-    fs.rmSync(dir, { recursive: true, force: true });
-    git(['worktree', 'prune'], root, true);
-  }
 }
 
 /** HEAD + hash of tracked changes, ignoring work/ and root PLAN.md. */
@@ -286,40 +129,6 @@ function analyzeManifest(root, rel, change, base) {
   } catch {
     return ['package.json changed (could not parse base/HEAD/working tree to compare scripts/test config)'];
   }
-}
-
-function toMarkdown(r) {
-  const L = [
-    `# Verify: ${r.result}${r.result === 'PASS-FLAGGED' ? ' (needs reviewer/Lead review of flags)' : ''}`, '',
-    `- HEAD: ${r.head}${r.dirty ? ' (working tree has uncommitted changes outside work/ and root PLAN.md)' : ''}`,
-    `- Base: ${r.base}  Merge-base: ${r.mergeBase}`,
-  ];
-  if (r.invalidReason) L.push(`- INVALID: ${r.invalidReason}`);
-  L.push('', '## Commands');
-  if (!r.commands.length) L.push('- (none configured)');
-  for (const c of r.commands) L.push(`- ${c.ok ? 'PASS' : 'FAIL'} ${c.name}: \`${c.command}\` (exit ${c.exitCode}${c.timedOut ? ', TIMED OUT' : ''}${c.failOutput?.length ? `, output contains: ${c.failOutput.join(', ')}` : ''}, ${c.seconds}s)`);
-  for (const c of r.commands.filter((x) => !x.ok)) L.push('', `### ${c.name} output (tail)`, '```', c.outputTail, '```');
-  if (r.redChecks.length) {
-    L.push('', `## Red check: ${r.redChecks.length} test commit(s), ${r.redChecks.filter((c) => !c.ok).length} failed`);
-    for (const c of r.redChecks) {
-      L.push(`- ${c.ok ? 'PASS' : 'FAIL'} ${c.commit.slice(0, 12)}: ${c.reason}${c.exitCode === null ? '' : ` (exit ${c.exitCode}${c.failOutput.length ? `, output contains: ${c.failOutput.join(', ')}` : ''}, ${c.seconds}s)`}`);
-      L.push('', `### ${c.commit.slice(0, 12)} output (tail)`, '```', c.outputTail, '```');
-    }
-  }
-  L.push('', `## Rules (.studio/project.json "rules"): ${r.ruleViolations.length} violation(s)`);
-  for (const v of r.ruleViolations) L.push(`- FAIL [${v.rule}] ${v.file}:${v.line}: ${v.text}${v.message ? ` (${v.message})` : ''}`);
-  for (const id of r.rulesSkipped) L.push(`- FLAGGED [${id}] added_only rule not checked: could not diff ${r.base.slice(0, 12)}...HEAD`);
-  L.push('', `## Changes: ${r.changedFiles.length} file(s), ${r.flagged.length} flagged`);
-  for (const f of r.flagged) L.push(`- FLAGGED ${f.status} ${f.path} [${f.source}] (${f.scope}): ${f.reasons.join('; ')}`);
-  if (r.modules) {
-    L.push('', `## Modules: scope ${r.modules.scope ? r.modules.scope.modules.join(', ') || '(files only)' : '(none given: only locked modules checked)'}, dependency_check ${r.modules.dependencyCheck}`);
-    if (r.modules.missingScope) L.push(`- FLAGGED: ${r.modules.missingScope} exists but --scope was not given; rerun with --scope`);
-    L.push(`- Scope/lock violations (FAIL): ${r.modules.scopeViolations.length}`);
-    for (const v of r.modules.scopeViolations) L.push(`  - ${v.status} ${v.path}: ${v.reason}`);
-    L.push(`- Dependency violations (${r.modules.dependencyCheck === 'block' ? 'FAIL' : 'flagged'}): ${r.modules.dependencyViolations.length}`);
-    for (const v of r.modules.dependencyViolations) L.push(`  - ${v.file}: ${v.reason} (${v.target})`);
-  }
-  return L.join('\n') + '\n';
 }
 
 function writeReport(out, report, md) {
