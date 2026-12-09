@@ -1,4 +1,5 @@
 import fs from 'node:fs';
+import os from 'node:os';
 import path from 'node:path';
 import { spawnSync } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
@@ -124,6 +125,19 @@ for (const [name, p] of [
 ]) check(`verifier: plugin script path with ${name} allowed`, readonly(`node "${p}" --base HEAD`) === 'none', readonly(`node "${p}" --base HEAD`));
 check('verifier: another script with backslashes denied', readonly(`node "${plugin.replace(/\//g, '\\')}\\scripts\\lessons.mjs" check`) === 'deny');
 check('reviewer: run-verify denied', readonly(`node "${verifyScript.replace(/\\/g, '/')}" --base HEAD`, 'coding-claude:reviewer') === 'deny');
+
+// protect-checks: new files under protected_paths pass for every agent; existing ones are asked (main) or denied (builder).
+fs.mkdirSync(path.join(here, 'tests'), { recursive: true });
+fs.writeFileSync(path.join(here, 'tests', 'old.test.js'), '');
+check('main: new test file allowed', decision(edit('A', 'tests/new.test.js')) === 'none', edit('A', 'tests/new.test.js'));
+check('builder: new test file allowed', decision(edit('A', 'tests/new.test.js', { agent_type: 'coding-claude:builder' })) === 'none');
+check('main: existing test file asked', decision(edit('A', 'tests/old.test.js')) === 'ask');
+check('builder: existing test file denied', decision(edit('A', 'tests/old.test.js', { agent_type: 'coding-claude:builder' })) === 'deny');
+const tmpRepo = fs.mkdtempSync(path.join(os.tmpdir(), 'cc-tmp-'));
+spawnSync('git', ['init', '-q'], { cwd: tmpRepo });
+const tmpEdit = hook('protect-checks.mjs', { session_id: 'A', tool_name: 'Write', tool_input: { file_path: path.join(tmpRepo, 'a.txt') } });
+check('main: repository under the OS temp dir not asked', decision(tmpEdit) !== 'ask', tmpEdit);
+fs.rmSync(tmpRepo, { recursive: true, force: true });
 
 fs.rmSync(here, { recursive: true, force: true });
 console.log(fails.length ? `\nFAILED: ${fails.join('; ')}` : '\nALL PASS');

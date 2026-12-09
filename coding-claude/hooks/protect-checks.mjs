@@ -1,11 +1,13 @@
 // PreToolUse (Edit|Write|MultiEdit|NotebookEdit): guard protected_paths, check-config files and .studio/**.
 // Builder: denied on existing protected files and anything outside its own worktree.
-// Everyone else: asked to confirm edits to protected files and edits in another git repository
-// that has no .studio/project.json of its own.
+// Everyone else: asked to confirm edits to existing protected files and edits in another git repository
+// that has no .studio/project.json of its own (not asked under the OS temp directory).
+// New files under protected_paths are allowed for every agent.
 // With .studio/modules.json: files in a locked module are denied for every agent; files outside the
 // task scope (work/<task-id>/scope.json of the cs/<task-id>[-n] branch) are denied for the builder
 // and asked for everyone else.
 import fs from 'node:fs';
+import os from 'node:os';
 import path from 'node:path';
 import {
   TEST_LIKE, checkConfigKind, findProject, gitTop, isStudioPath, matchPath, preToolUse, relToRoot, runHook, samePath,
@@ -83,8 +85,8 @@ function protectedPath(project, rel, abs, isBuilder, unattended) {
         permissionDecisionReason: `builder may not modify protected checks ("${rel}", ${pattern}); report to Lead and list the needed change in your handoff${note}`,
       });
     }
-    if (!exists && !cfg) return null; // builder may add new files under protected paths (e.g. new tests)
   }
+  if (!studio && !cfg && !broken && !fs.existsSync(abs)) return null;
   if (!isBuilder && !studio && !cfg && !broken && approvedTestChange(project, rel)) {
     return preToolUse({ additionalContext: `coding-claude: "${rel}" is listed in approved_test_changes (owner approved it at M1). The verifier will flag this change and the reviewer examines it.` });
   }
@@ -109,7 +111,7 @@ runHook('protect-checks', (input, { root, run }) => {
       permissionDecisionReason: `builder may write only inside its own worktree (${mine ?? 'unknown'}); "${abs}" is outside. Report to Lead.`,
     });
   }
-  if (!isBuilder && mine && theirs && !samePath(mine, theirs) && !findProject(nearestDir(abs))) {
+  if (!isBuilder && mine && theirs && !samePath(mine, theirs) && relToRoot(os.tmpdir(), abs) === null && !findProject(nearestDir(abs))) {
     return ask(`coding-claude: "${abs}" is in another git repository (${theirs}), outside the current one (${mine}). Confirm the cross-repo edit.`);
   }
 
