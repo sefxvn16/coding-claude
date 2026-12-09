@@ -35,7 +35,7 @@ Read when designing a new project, a new feature area, or a split of code that g
 
 ## 6. When and how to split code that grew too big
 
-Signals (heuristics, judge per project): `check-modules.mjs` shows one file far larger than the rest (roughly 800+ lines), a file changed by a large share of recent commits (roughly 40%+), or most tasks need the same file. Then propose a split in the dossier (Remaining risks); never start one inside an unrelated task.
+Signals (heuristics, judge per project): `check-modules.mjs` shows a hand-written file past 400 lines (split before it passes 600; the same limits as the sefx-layout skill), a file changed by a large share of recent commits (roughly 40%+), or most tasks need the same file. Then propose a split in the dossier (Remaining risks); never start one inside an unrelated task.
 
 1. Audit: `check-modules.mjs` (largest, most changed, dependency map). Draft or update the registry with every module `open`.
 2. Pin current behavior: characterization tests for the area to split, passing on the current code, before any move.

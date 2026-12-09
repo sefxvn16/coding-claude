@@ -219,7 +219,7 @@ export function runHook(name, handler, onError = null) {
       const why = state.broken ? 'work/run.json cannot be parsed, so this is treated as an unattended run (fix or delete the file)' : 'Unattended run';
       const next = input.agent_type
         ? 'Do not retry; report it to Lead in one line in your result and continue with the rest.'
-        : 'Add a waiting item to PLAN.md (what you needed and why) and continue with work that does not depend on it.';
+        : 'Add a waiting item to PLAN.md (result line `Kết quả: CHỜ NGƯỜI DÙNG: <what you needed and why>`) and continue with work that does not depend on it.';
       out.hookSpecificOutput.permissionDecision = 'deny';
       out.hookSpecificOutput.permissionDecisionReason = `${out.hookSpecificOutput.permissionDecisionReason} ${why}: nobody can answer. ${next}`;
     }

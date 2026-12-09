@@ -42,7 +42,7 @@ function approvedTestChange(project, rel) {
 
 /** Deny or ask output for locked/out-of-scope edits, a warning string, or null. */
 function moduleCheck(project, rel, isBuilder) {
-  if (isStudioPath(rel) || rel.startsWith('work/') || rel === 'PLAN.md') return null;
+  if (isStudioPath(rel) || rel.startsWith('work/') || rel === 'PLAN.md' || /^plans\/[^/]+\.md$/.test(rel)) return null;
   try {
     const reg = loadModules(project.root);
     if (!reg) return null;

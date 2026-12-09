@@ -7,7 +7,7 @@
 <who uses the result>
 
 ## Specs touched
-- specs/<feature>.md -- new | changed (what changes) | unchanged (behavior restored)
+- design/specs/<feature>.md -- new | changed (what changes) | unchanged (behavior restored)
 
 ## In scope
 -

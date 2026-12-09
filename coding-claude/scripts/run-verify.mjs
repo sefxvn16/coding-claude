@@ -21,7 +21,7 @@ const PACKAGE_KEYS = ['scripts', 'jest', 'vitest', 'mocha', 'ava', 'c8', 'nyc'];
 const SKIP_RE = /\.skip\(|\.only\(|\bxit\(|\bxdescribe\(|\bxtest\(|@pytest\.mark\.skip|\bpytest\.skip\(|@unittest\.skip|\bt\.Skip\(|@Disabled|\bit\.todo|\{\s*skip:\s*true\s*\}/g;
 const ASSERT_RE = /\bassert|\bexpect\(/g;
 const SNAPSHOT_RE = /(^|\/)__snapshots__\/|\.snap$|golden|(^|\/)snapshots?\//i;
-const IGNORED_PATHS = [':(exclude)work', ':(exclude,literal)PLAN.md'];
+const IGNORED_PATHS = [':(exclude)work', ':(exclude,literal)PLAN.md', ':(exclude,glob)plans/*.md'];
 
 class ConfigError extends Error {}
 let reportOut;

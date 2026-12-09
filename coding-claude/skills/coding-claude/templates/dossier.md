@@ -39,7 +39,7 @@ Recommendation: <option and condition>
 ## Audit
 Commit: <hash> (M3/M4 required; results below are for this hash only)
 
-Spec changes (M1: diff of specs/<feature>.md):
+Spec changes (M1: diff of design/specs/<feature>.md):
 -
 
 Evidence (commands actually run):
